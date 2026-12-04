@@ -1,1 +1,217 @@
-.
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PUKA | Sistema de Cotizaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/cotizador.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra lateral -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="assets/logo-puka.png" alt="Logo Puka" id="brandLogo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div class="logo-fallback" style="display:none;">P</div>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PUKA</span>
+          <span class="brand-subtitle">Cotizador Ejecutivo</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="cotizaciones">
+          <span class="nav-dot"></span> Cotizaciones
+        </button>
+        <button class="nav-item" data-view="clientes">
+          <span class="nav-dot"></span> Clientes y Rentas
+        </button>
+        <button class="nav-item" data-view="productos">
+          <span class="nav-dot"></span> Productos
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-badge" id="connectionStatus">Sin conectar a Sheets</span>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="viewTitle">Cotizaciones</h1>
+          <p class="view-subtitle" id="viewSubtitle">Historial y gestión de propuestas comerciales</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-gold" id="btnNuevaCotizacion">+ Nueva Cotización</button>
+        </div>
+      </header>
+
+      <!-- Vista: Cotizaciones -->
+      <section class="view active" id="view-cotizaciones">
+        <div class="card">
+          <div class="card-header">
+            <h2>Cotizaciones Creadas</h2>
+            <input type="text" class="search-input" id="searchCotizaciones" placeholder="Buscar por folio o cliente..." />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Total</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCotizaciones">
+                <tr>
+                  <td colspan="6" class="empty-state">Conecta tu hoja de Google Sheets para cargar cotizaciones.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vista: Clientes -->
+      <section class="view" id="view-clientes">
+        <div class="card">
+          <div class="card-header">
+            <h2>Directorio de Clientes y Rentas</h2>
+            <div class="header-tools">
+              <input type="text" class="search-input" id="searchClientes" placeholder="Buscar cliente o servicio..." />
+              <button class="btn btn-outline" id="btnNuevoCliente">+ Nuevo Cliente</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Servicio</th>
+                  <th>Renta</th>
+                  <th>Contacto</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyClientes">
+                <tr>
+                  <td colspan="5" class="empty-state">Sin clientes cargados aún.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vista: Productos -->
+      <section class="view" id="view-productos">
+        <div class="card">
+          <div class="card-header">
+            <h2>Catálogo de Productos</h2>
+            <div class="header-tools">
+              <input type="text" class="search-input" id="searchProductos" placeholder="Buscar producto..." />
+              <button class="btn btn-outline" id="btnNuevoProducto">+ Nuevo Producto</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Descripción</th>
+                  <th>Precio</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyProductos">
+                <tr>
+                  <td colspan="4" class="empty-state">Sin productos cargados aún.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Detalles de Nueva Cotización -->
+  <div class="modal-backdrop" id="modalCotizacion">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2>Nueva Cotización</h2>
+          <p class="modal-subtitle">1. Selecciona el cliente &nbsp;·&nbsp; 2. Agrega los productos</p>
+        </div>
+        <button class="btn-close" id="closeModalCotizacion" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-section">
+          <label class="form-label" for="selectClienteCot">Cliente</label>
+          <select id="selectClienteCot" class="form-control">
+            <option value="">Selecciona un cliente...</option>
+          </select>
+        </div>
+
+        <div class="form-section">
+          <div class="section-row">
+            <label class="form-label">Agregar Producto</label>
+          </div>
+          <div class="add-item-grid">
+            <select id="selectProductoCot" class="form-control">
+              <option value="">Selecciona un producto...</option>
+            </select>
+            <input type="number" id="inputCantidadCot" class="form-control" min="1" value="1" placeholder="Cant." />
+            <button class="btn btn-gold" id="btnAgregarItem" type="button">Agregar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>P. Unitario</th>
+                <th>Importe</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyItemsCotizacion">
+              <tr>
+                <td colspan="5" class="empty-state">Aún no has agregado productos a esta cotización.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="totals-box">
+          <span>Total estimado:</span>
+          <strong id="cotizacionTotal">$0.00</strong>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" id="btnCancelarCotizacion" type="button">Cancelar</button>
+          <button class="btn btn-gold" id="btnGuardarCotizacion" type="button">Guardar Cotización</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
