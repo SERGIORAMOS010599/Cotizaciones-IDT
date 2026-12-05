@@ -124,15 +124,14 @@ const DashboardModule = {
       start.setDate(end.getDate() - 30);
 
       const fmt = (d) => d.toISOString().slice(0, 10);
-      const url = `https://api.frankfurter.app/${fmt(start)}..${fmt(end)}?from=USD&to=MXN`;
+      const url = `https://api.frankfurter.dev/v1/${fmt(start)}..${fmt(end)}?base=USD&symbols=MXN`;
 
       const res = await fetch(url);
-      if (!res.ok) throw new Error("No se pudo obtener el tipo de cambio");
+      if (!res.ok) throw new Error("Error HTTP " + res.status);
       const json = await res.json();
 
-      const fechas = Object.keys(json.rates).sort();
+      const fechas = Object.keys(json.rates || {}).sort();
       const valores = fechas.map((f) => Number(json.rates[f].MXN));
-
       if (!valores.length) throw new Error("Sin datos recientes");
 
       const ultimo = valores[valores.length - 1];
@@ -161,6 +160,19 @@ const DashboardModule = {
 
       this.drawFxChart(labels, valores, isUp);
     } catch (err) {
+      // Respaldo: al menos mostrar el tipo de cambio actual del día
+      try {
+        const fallbackRes = await fetch("https://open.er-api.com/v6/latest/USD");
+        const fallbackJson = await fallbackRes.json();
+        const rate = Number(fallbackJson?.rates?.MXN);
+        if (rate) {
+          rateEl.textContent = `$${rate.toFixed(2)} MXN`;
+          changeEl.textContent = "";
+          metaEl.innerHTML = `<span class="text-muted">Tipo de cambio actual (histórico 30d temporalmente no disponible).</span>`;
+          return;
+        }
+      } catch (_) {}
+
       rateEl.textContent = "No disponible";
       changeEl.textContent = "";
       metaEl.innerHTML = `<span class="text-muted">No se pudo conectar con el servicio de tipo de cambio.</span>`;
