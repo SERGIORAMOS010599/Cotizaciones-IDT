@@ -26,10 +26,10 @@ const VIEW_META = {
 
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
-  DashboardModule.init();
-  ClientesModule.init();
-  ProductosModule.init();
-  CotizacionesModule.init();
+  if (typeof DashboardModule !== "undefined") DashboardModule.init();
+  if (typeof ClientesModule !== "undefined") ClientesModule.init();
+  if (typeof ProductosModule !== "undefined") ProductosModule.init();
+  if (typeof CotizacionesModule !== "undefined") CotizacionesModule.init();
   loadAllData();
 });
 
@@ -67,16 +67,16 @@ async function loadAllData() {
     APP_STATE.productosArrendados = data.productosArrendados || [];
     APP_STATE.cotizaciones = data.cotizaciones || [];
 
-    DashboardModule.render();
-    ClientesModule.render();
-    ProductosModule.render();
-    CotizacionesModule.renderHistorial();
+    if (typeof DashboardModule !== "undefined") DashboardModule.render();
+    if (typeof ClientesModule !== "undefined") ClientesModule.render();
+    if (typeof ProductosModule !== "undefined") ProductosModule.render();
+    if (typeof CotizacionesModule !== "undefined") CotizacionesModule.renderHistorial();
 
     statusEl.textContent = `Conectado · ${APP_STATE.clientes.length} clientes`;
     statusEl.style.color = "#c4ceda";
   } catch (err) {
     statusEl.textContent = "Error de conexión";
     statusEl.style.color = "#f87171";
-    console.error(err);
+    console.error("Error loadAllData:", err);
   }
 }
