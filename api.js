@@ -1,82 +1,42 @@
-const APP_STATE = {
-  clientes: [],
-  productosContado: [],
-  productosArrendados: [],
-  cotizaciones: []
-};
+const API = {
+  async getAll() {
+    if (!APP_CONFIG.API_URL) {
+      throw new Error("Falta configurar API_URL en config.js");
+    }
+    const res = await fetch(`${APP_CONFIG.API_URL}?action=getAll`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Error al cargar datos");
+    return data;
+  },
 
-const VIEW_META = {
-  dashboard: {
-    title: "Panel Ejecutivo",
-    subtitle: "Resumen mensual de cotizaciones y tipo de cambio USD / MXN"
-  },
-  cotizaciones: {
-    title: "Cotizaciones",
-    subtitle: "Historial y gestión de propuestas comerciales"
-  },
-  clientes: {
-    title: "Clientes y Rentas",
-    subtitle: "Control de clientes registrados y tarifas según servicio"
-  },
-  productos: {
-    title: "Catálogo de Productos",
-    subtitle: "Alta, edición y precios de equipos de contado y arrendados"
+  async post(payload) {
+    if (!APP_CONFIG.API_URL) {
+      throw new Error("Falta configurar API_URL en config.js");
+    }
+    const res = await fetch(APP_CONFIG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Error al guardar en Sheets");
+    return data;
   }
 };
 
-document.addEventListener("DOMContentLoaded", () => {
-  initNavigation();
-  DashboardModule.init();
-  ClientesModule.init();
-  ProductosModule.init();
-  CotizacionesModule.init();
-  loadAllData();
-});
-
-function initNavigation() {
-  const navItems = document.querySelectorAll(".nav-item");
-  const views = document.querySelectorAll(".view");
-  const titleEl = document.getElementById("viewTitle");
-  const subtitleEl = document.getElementById("viewSubtitle");
-
-  navItems.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.view;
-      navItems.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-
-      views.forEach((v) => v.classList.remove("active"));
-      document.getElementById(`view-${target}`)?.classList.add("active");
-
-      if (VIEW_META[target]) {
-        titleEl.textContent = VIEW_META[target].title;
-        subtitleEl.textContent = VIEW_META[target].subtitle;
-      }
-    });
-  });
+function formatMoney(amount, currency = APP_CONFIG.CURRENCY) {
+  const num = Number(amount) || 0;
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: currency || "MXN",
+    minimumFractionDigits: 2
+  }).format(num);
 }
 
-async function loadAllData() {
-  const statusEl = document.getElementById("connectionStatus");
-  statusEl.textContent = "Sincronizando con Sheets...";
-
-  try {
-    const data = await API.getAll();
-    APP_STATE.clientes = data.clientes || [];
-    APP_STATE.productosContado = data.productosContado || [];
-    APP_STATE.productosArrendados = data.productosArrendados || [];
-    APP_STATE.cotizaciones = data.cotizaciones || [];
-
-    DashboardModule.render();
-    ClientesModule.render();
-    ProductosModule.render();
-    CotizacionesModule.renderHistorial();
-
-    statusEl.textContent = `Conectado · ${APP_STATE.clientes.length} clientes`;
-    statusEl.style.color = "#c4ceda";
-  } catch (err) {
-    statusEl.textContent = "Error de conexión";
-    statusEl.style.color = "#f87171";
-    console.error(err);
-  }
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
