@@ -1,4 +1,15 @@
+const APP_STATE = {
+  clientes: [],
+  productosContado: [],
+  productosArrendados: [],
+  cotizaciones: []
+};
+
 const VIEW_META = {
+  dashboard: {
+    title: "Panel Ejecutivo",
+    subtitle: "Resumen mensual de cotizaciones y tipo de cambio USD / MXN"
+  },
   cotizaciones: {
     title: "Cotizaciones",
     subtitle: "Historial y gestión de propuestas comerciales"
@@ -9,13 +20,17 @@ const VIEW_META = {
   },
   productos: {
     title: "Catálogo de Productos",
-    subtitle: "Alta, edición y precios de equipos y servicios"
+    subtitle: "Alta, edición y precios de equipos de contado y arrendados"
   }
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
-  initCotizacionModal();
+  DashboardModule.init();
+  ClientesModule.init();
+  ProductosModule.init();
+  CotizacionesModule.init();
+  loadAllData();
 });
 
 function initNavigation() {
@@ -27,7 +42,6 @@ function initNavigation() {
   navItems.forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.view;
-
       navItems.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
 
@@ -42,20 +56,27 @@ function initNavigation() {
   });
 }
 
-function initCotizacionModal() {
-  const modal = document.getElementById("modalCotizacion");
-  const btnOpen = document.getElementById("btnNuevaCotizacion");
-  const btnClose = document.getElementById("closeModalCotizacion");
-  const btnCancel = document.getElementById("btnCancelarCotizacion");
+async function loadAllData() {
+  const statusEl = document.getElementById("connectionStatus");
+  statusEl.textContent = "Sincronizando con Sheets...";
 
-  const openModal = () => modal.classList.add("open");
-  const closeModal = () => modal.classList.remove("open");
+  try {
+    const data = await API.getAll();
+    APP_STATE.clientes = data.clientes || [];
+    APP_STATE.productosContado = data.productosContado || [];
+    APP_STATE.productosArrendados = data.productosArrendados || [];
+    APP_STATE.cotizaciones = data.cotizaciones || [];
 
-  btnOpen?.addEventListener("click", openModal);
-  btnClose?.addEventListener("click", closeModal);
-  btnCancel?.addEventListener("click", closeModal);
+    DashboardModule.render();
+    ClientesModule.render();
+    ProductosModule.render();
+    CotizacionesModule.renderHistorial();
 
-  modal?.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
+    statusEl.textContent = `Conectado · ${APP_STATE.clientes.length} clientes`;
+    statusEl.style.color = "#c4ceda";
+  } catch (err) {
+    statusEl.textContent = "Error de conexión";
+    statusEl.style.color = "#f87171";
+    console.error(err);
+  }
 }
