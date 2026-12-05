@@ -24,8 +24,16 @@ const API = {
   }
 };
 
+function parseMoney(value) {
+  if (typeof value === "number") return isNaN(value) ? 0 : value;
+  if (value === null || value === undefined || value === "") return 0;
+  const cleaned = String(value).replace(/[^0-9.-]/g, "");
+  const num = parseFloat(cleaned);
+  return isNaN(num) ? 0 : num;
+}
+
 function formatMoney(amount, currency = APP_CONFIG.CURRENCY) {
-  const num = Number(amount) || 0;
+  const num = parseMoney(amount);
   return new Intl.NumberFormat("es-MX", {
     style: "currency",
     currency: currency || "MXN",
