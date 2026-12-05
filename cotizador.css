@@ -27,7 +27,7 @@
 }
 
 .data-table tbody tr:hover {
-  background: rgba(212, 175, 55, 0.04);
+  background: rgba(196, 206, 218, 0.05);
 }
 
 .empty-state {
@@ -151,4 +151,98 @@
 .modal-actions {
   display: flex;
   gap: 10px;
+}
+
+/* Extras: pestañas, insignias y grids */
+.text-muted {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  background: rgba(196, 206, 218, 0.14);
+  color: var(--gold-light);
+  border: 1px solid var(--border-subtle);
+}
+
+.tabs-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.tab-btn {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.tab-btn.active {
+  background: rgba(196, 206, 218, 0.15);
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.btn-icon-danger {
+  background: transparent;
+  border: none;
+  color: #f87171;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.totals-breakdown {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.totals-breakdown strong {
+  color: var(--text-primary);
+}
+
+.totals-breakdown .grand-total {
+  font-size: 1.25rem;
+  color: var(--gold-light);
+}
+
+@media (max-width: 680px) {
+  .form-grid-2,
+  .form-grid-3,
+  .add-item-grid {
+    grid-template-columns: 1fr;
+  }
 }
