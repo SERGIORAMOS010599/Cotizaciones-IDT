@@ -3,59 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Cotizaciones</title>
+  <title>Schnauzer Quotes | Sistema de Cotizaciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/app.css" />
   <link rel="stylesheet" href="css/cotizador.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Barra lateral -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo">
-          <img src="assets/logo-puka.png" alt="Logo Puka" id="brandLogo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-          <div class="logo-fallback" style="display:none;">P</div>
+          <img src="assets/logo-schnauzer.png" alt="Logo Schnauzer Quotes" id="brandLogo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <div class="logo-fallback" style="display:none;">SQ</div>
         </div>
         <div class="brand-text">
-          <span class="brand-title">PUKA</span>
-          <span class="brand-subtitle">Cotizador Ejecutivo</span>
+          <span class="brand-title">SCHNAUZER</span>
+          <span class="brand-subtitle">Quotes</span>
         </div>
       </div>
 
       <nav class="nav-menu">
-        <button class="nav-item active" data-view="cotizaciones">
-          <span class="nav-dot"></span> Cotizaciones
-        </button>
-        <button class="nav-item" data-view="clientes">
-          <span class="nav-dot"></span> Clientes y Rentas
-        </button>
-        <button class="nav-item" data-view="productos">
-          <span class="nav-dot"></span> Productos
-        </button>
+        <button class="nav-item active" data-view="dashboard"><span class="nav-dot"></span> Inicio</button>
+        <button class="nav-item" data-view="cotizaciones"><span class="nav-dot"></span> Cotizaciones</button>
+        <button class="nav-item" data-view="clientes"><span class="nav-dot"></span> Clientes y Rentas</button>
+        <button class="nav-item" data-view="productos"><span class="nav-dot"></span> Productos</button>
       </nav>
 
       <div class="sidebar-footer">
-        <span class="status-badge" id="connectionStatus">Sin conectar a Sheets</span>
+        <span class="status-badge" id="connectionStatus">Iniciando...</span>
       </div>
     </aside>
 
-    <!-- Contenido principal -->
     <main class="main-content">
       <header class="topbar">
         <div>
-          <h1 id="viewTitle">Cotizaciones</h1>
-          <p class="view-subtitle" id="viewSubtitle">Historial y gestión de propuestas comerciales</p>
+          <h1 id="viewTitle">Panel Ejecutivo</h1>
+          <p class="view-subtitle" id="viewSubtitle">Resumen mensual de cotizaciones y tipo de cambio USD / MXN</p>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-gold" id="btnNuevaCotizacion">+ Nueva Cotización</button>
         </div>
       </header>
 
+      <!-- Vista: Inicio / Dashboard -->
+      <section class="view active" id="view-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">% Meta del Mes</span>
+            <span class="kpi-value" id="kpiPctMes">0%</span>
+            <div class="progress-track">
+              <div class="progress-fill" id="kpiMesBar"></div>
+            </div>
+            <span class="kpi-meta" id="kpiPctMesMeta">Calculando...</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Cotizaciones del Mes</span>
+            <span class="kpi-value" id="kpiConteoMes">0</span>
+            <span class="kpi-meta" id="kpiConteoTotal">0 acumuladas en total</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Monto Cotizado (Mes)</span>
+            <span class="kpi-value" id="kpiMontoMes">$0.00</span>
+            <span class="kpi-meta">Suma total con IVA</span>
+          </div>
+
+          <div class="kpi-card">
+            <span class="kpi-label">Clientes en Renta</span>
+            <span class="kpi-value" id="kpiClientesActivos">0</span>
+            <span class="kpi-meta">Registrados en Sheets</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Gráfica USD / MXN -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Tipo de Cambio USD / MXN (30 días)</h2>
+                <div class="fx-header-stats" style="margin-top: 6px;">
+                  <span class="fx-rate-big" id="fxCurrentRate">--</span>
+                  <span id="fxDailyChange"></span>
+                </div>
+              </div>
+              <button class="btn btn-outline btn-sm" id="btnRefreshFx" type="button">Actualizar</button>
+            </div>
+            <div class="chart-box">
+              <canvas id="usdMxnChart"></canvas>
+            </div>
+            <div class="fx-substats" id="fxSubstats"></div>
+          </div>
+
+          <!-- Distribución por Tipo -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Distribución por Modalidad</h2>
+            </div>
+            <p class="text-muted" style="margin-bottom: 18px;">Proporción entre cotizaciones de Contado y Arrendado.</p>
+
+            <div class="split-list">
+              <div class="split-row">
+                <div class="split-row-top">
+                  <span>Contado</span>
+                  <strong id="splitContadoLabel">0 (0%)</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="splitContadoBar"></div>
+                </div>
+              </div>
+
+              <div class="split-row">
+                <div class="split-row-top">
+                  <span>Arrendado</span>
+                  <strong id="splitArrendadoLabel">0 (0%)</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="splitArrendadoBar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Últimas Cotizaciones -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Actividad Reciente</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Tipo</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRecientes">
+                <tr><td colspan="5" class="empty-state">Cargando actividad...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- Vista: Cotizaciones -->
-      <section class="view active" id="view-cotizaciones">
+      <section class="view" id="view-cotizaciones">
         <div class="card">
           <div class="card-header">
             <h2>Cotizaciones Creadas</h2>
@@ -74,9 +173,7 @@
                 </tr>
               </thead>
               <tbody id="tbodyCotizaciones">
-                <tr>
-                  <td colspan="6" class="empty-state">Conecta tu hoja de Google Sheets para cargar cotizaciones.</td>
-                </tr>
+                <tr><td colspan="6" class="empty-state">Cargando cotizaciones...</td></tr>
               </tbody>
             </table>
           </div>
@@ -89,7 +186,7 @@
           <div class="card-header">
             <h2>Directorio de Clientes y Rentas</h2>
             <div class="header-tools">
-              <input type="text" class="search-input" id="searchClientes" placeholder="Buscar cliente o servicio..." />
+              <input type="text" class="search-input" id="searchClientes" placeholder="Buscar cliente o plataforma..." />
               <button class="btn btn-outline" id="btnNuevoCliente">+ Nuevo Cliente</button>
             </div>
           </div>
@@ -97,17 +194,15 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Cliente</th>
-                  <th>Servicio</th>
-                  <th>Renta</th>
-                  <th>Contacto</th>
-                  <th>Acciones</th>
+                  <th>Razón Social</th>
+                  <th>Plataforma</th>
+                  <th>Modalidad</th>
+                  <th>Plataforma 2</th>
+                  <th>Costo Renta (Mes)</th>
                 </tr>
               </thead>
               <tbody id="tbodyClientes">
-                <tr>
-                  <td colspan="5" class="empty-state">Sin clientes cargados aún.</td>
-                </tr>
+                <tr><td colspan="5" class="empty-state">Cargando clientes...</td></tr>
               </tbody>
             </table>
           </div>
@@ -118,7 +213,10 @@
       <section class="view" id="view-productos">
         <div class="card">
           <div class="card-header">
-            <h2>Catálogo de Productos</h2>
+            <div class="tabs-bar">
+              <button class="tab-btn active" data-tipo="CONTADO">Productos Contado</button>
+              <button class="tab-btn" data-tipo="ARRENDADO">Productos Arrendado</button>
+            </div>
             <div class="header-tools">
               <input type="text" class="search-input" id="searchProductos" placeholder="Buscar producto..." />
               <button class="btn btn-outline" id="btnNuevoProducto">+ Nuevo Producto</button>
@@ -128,16 +226,15 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Producto</th>
+                  <th>Artículo</th>
                   <th>Descripción</th>
-                  <th>Precio</th>
-                  <th>Acciones</th>
+                  <th>Tipo de Cobro</th>
+                  <th>Precio sin IVA</th>
+                  <th>Depósito Único</th>
                 </tr>
               </thead>
               <tbody id="tbodyProductos">
-                <tr>
-                  <td colspan="4" class="empty-state">Sin productos cargados aún.</td>
-                </tr>
+                <tr><td colspan="5" class="empty-state">Cargando productos...</td></tr>
               </tbody>
             </table>
           </div>
@@ -146,62 +243,145 @@
     </main>
   </div>
 
-  <!-- Modal: Detalles de Nueva Cotización -->
+  <!-- Modal: Nueva Cotización -->
   <div class="modal-backdrop" id="modalCotizacion">
-    <div class="modal-panel">
+    <div class="modal-panel" style="max-width: 880px;">
       <div class="modal-header">
         <div>
           <h2>Nueva Cotización</h2>
-          <p class="modal-subtitle">1. Selecciona el cliente &nbsp;·&nbsp; 2. Agrega los productos</p>
+          <p class="modal-subtitle">1. Asigna cliente y condiciones &nbsp;·&nbsp; 2. Agrega productos</p>
         </div>
-        <button class="btn-close" id="closeModalCotizacion" aria-label="Cerrar">&times;</button>
+        <button class="btn-close" id="closeModalCotizacion">&times;</button>
       </div>
 
-      <div class="modal-body">
-        <div class="form-section">
-          <label class="form-label" for="selectClienteCot">Cliente</label>
-          <select id="selectClienteCot" class="form-control">
-            <option value="">Selecciona un cliente...</option>
-          </select>
+      <form id="formCotizacion" class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label" for="selectClienteCot">Cliente (Razón Social)</label>
+            <select id="selectClienteCot" class="form-control" required></select>
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputNomClienteCot">Nombre de Contacto</label>
+            <input type="text" id="inputNomClienteCot" class="form-control" placeholder="Ej. Ing. Juan Pérez" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label" for="selectTipoCot">Tipo de Cotización</label>
+            <select id="selectTipoCot" class="form-control">
+              <option value="CONTADO">CONTADO</option>
+              <option value="ARRENDADO">ARRENDADO</option>
+            </select>
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputModalidadCot">Modalidad</label>
+            <input type="text" id="inputModalidadCot" class="form-control" placeholder="Se llena con el cliente" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="selectMonedaCot">Moneda</label>
+            <select id="selectMonedaCot" class="form-control">
+              <option value="MXN">MXN</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label" for="inputDomicilioCot">Domicilio</label>
+            <input type="text" id="inputDomicilioCot" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputCiudadCot">Ciudad y Estado</label>
+            <input type="text" id="inputCiudadCot" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputIdProyectoCot">ID Proyecto</label>
+            <input type="text" id="inputIdProyectoCot" class="form-control" />
+          </div>
         </div>
 
         <div class="form-section">
-          <div class="section-row">
-            <label class="form-label">Agregar Producto</label>
-          </div>
+          <label class="form-label">Agregar Producto o Servicio</label>
           <div class="add-item-grid">
-            <select id="selectProductoCot" class="form-control">
-              <option value="">Selecciona un producto...</option>
-            </select>
-            <input type="number" id="inputCantidadCot" class="form-control" min="1" value="1" placeholder="Cant." />
+            <select id="selectProductoCot" class="form-control"></select>
+            <input type="number" id="inputCantidadCot" class="form-control" min="1" value="1" />
             <button class="btn btn-gold" id="btnAgregarItem" type="button">Agregar</button>
           </div>
         </div>
 
         <div class="table-wrap">
-          <table class="data-table compact">
+          <table class="data-table">
             <thead>
               <tr>
-                <th>Producto</th>
+                <th>Producto / Descripción</th>
                 <th>Cant.</th>
                 <th>P. Unitario</th>
                 <th>Importe</th>
                 <th></th>
               </tr>
             </thead>
-            <tbody id="tbodyItemsCotizacion">
-              <tr>
-                <td colspan="5" class="empty-state">Aún no has agregado productos a esta cotización.</td>
-              </tr>
-            </tbody>
+            <tbody id="tbodyItemsCotizacion"></tbody>
           </table>
         </div>
-      </div>
+
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label" for="inputNumRentas">Núm. de Rentas</label>
+            <input type="number" id="inputNumRentas" class="form-control" min="0" value="0" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputRentaCot">Renta Mensual</label>
+            <input type="number" id="inputRentaCot" class="form-control" step="0.01" value="0" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputDepositoCot">Depósito</label>
+            <input type="number" id="inputDepositoCot" class="form-control" step="0.01" value="0" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label" for="inputDescuentoCot">Descuento</label>
+            <input type="number" id="inputDescuentoCot" class="form-control" step="0.01" value="0" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputVigenciaCot">Vigencia</label>
+            <input type="text" id="inputVigenciaCot" class="form-control" value="15 días" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputPagoCot">Condiciones de Pago</label>
+            <input type="text" id="inputPagoCot" class="form-control" placeholder="Ej. 50% anticipo, 50% entrega" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label" for="inputGarantiaCot">Garantía</label>
+            <input type="text" id="inputGarantiaCot" class="form-control" placeholder="Ej. 1 año contra defectos" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputEntregaCot">Tiempo de Entrega</label>
+            <input type="text" id="inputEntregaCot" class="form-control" placeholder="Ej. 3 a 5 días hábiles" />
+          </div>
+          <div class="form-section">
+            <label class="form-label" for="inputPuntoEntregaCot">Punto de Entrega</label>
+            <input type="text" id="inputPuntoEntregaCot" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label class="form-label" for="inputComentariosCot">Comentarios o Instrucciones Especiales</label>
+          <textarea id="inputComentariosCot" class="form-control" rows="2"></textarea>
+        </div>
+      </form>
 
       <div class="modal-footer">
-        <div class="totals-box">
-          <span>Total estimado:</span>
-          <strong id="cotizacionTotal">$0.00</strong>
+        <div class="totals-breakdown">
+          <span>Subtotal: <strong id="cotizacionSubtotal">$0.00</strong></span>
+          <span>IVA (16%): <strong id="cotizacionIva">$0.00</strong></span>
+          <span>Total: <strong class="grand-total" id="cotizacionTotal">$0.00</strong></span>
         </div>
         <div class="modal-actions">
           <button class="btn btn-outline" id="btnCancelarCotizacion" type="button">Cancelar</button>
@@ -211,7 +391,114 @@
     </div>
   </div>
 
+  <!-- Modal: Nuevo Cliente -->
+  <div class="modal-backdrop" id="modalCliente">
+    <div class="modal-panel" style="max-width: 560px;">
+      <div class="modal-header">
+        <h2>Nuevo Cliente</h2>
+        <button class="btn-close" id="closeModalCliente">&times;</button>
+      </div>
+      <form id="formCliente" class="modal-body">
+        <div class="form-section">
+          <label class="form-label">Razón Social</label>
+          <input type="text" id="cliRazonSocial" class="form-control" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Plataforma</label>
+            <input type="text" id="cliPlataforma" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Modalidad</label>
+            <input type="text" id="cliModalidad" class="form-control" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Plataforma (Col. 4)</label>
+            <input type="text" id="cliPlataforma2" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Costo Renta (Mes)</label>
+            <input type="number" id="cliCostoRenta" class="form-control" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="modal-actions" style="justify-content: flex-end; margin-top: 8px;">
+          <button type="button" class="btn btn-outline" id="btnCancelarCliente">Cancelar</button>
+          <button type="submit" class="btn btn-gold" id="btnGuardarCliente">Guardar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nuevo Producto -->
+  <div class="modal-backdrop" id="modalProducto">
+    <div class="modal-panel" style="max-width: 620px;">
+      <div class="modal-header">
+        <h2>Nuevo Producto</h2>
+        <button class="btn-close" id="closeModalProducto">&times;</button>
+      </div>
+      <form id="formProducto" class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Catálogo Destino</label>
+            <select id="prodTipo" class="form-control">
+              <option value="CONTADO">PRODUCTOS CONTADO</option>
+              <option value="ARRENDADO">PRODUCTOS ARRENDADO</option>
+            </select>
+          </div>
+          <div class="form-section">
+            <label class="form-label">Tipo de Cobro</label>
+            <input type="text" id="prodTipoCobro" class="form-control" placeholder="Ej. Pago único / Mensual" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Categoría</label>
+            <input type="text" id="prodCategoria" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Subcategoría</label>
+            <input type="text" id="prodSubcategoria" class="form-control" />
+          </div>
+        </div>
+        <div class="form-section">
+          <label class="form-label">Nombre del Artículo</label>
+          <input type="text" id="prodNombre" class="form-control" required />
+        </div>
+        <div class="form-section">
+          <label class="form-label">Descripción</label>
+          <textarea id="prodDescripcion" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-section">
+            <label class="form-label">Precio sin IVA</label>
+            <input type="number" id="prodPrecio" class="form-control" step="0.01" required />
+          </div>
+          <div class="form-section" id="groupDepositoProd" style="display:none;">
+            <label class="form-label">Depósito Único sin IVA</label>
+            <input type="number" id="prodDeposito" class="form-control" step="0.01" value="0" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Comisión Contado MXN</label>
+            <input type="number" id="prodComision" class="form-control" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="modal-actions" style="justify-content: flex-end; margin-top: 8px;">
+          <button type="button" class="btn btn-outline" id="btnCancelarProducto">Cancelar</button>
+          <button type="submit" class="btn btn-gold" id="btnGuardarProducto">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/productos.js"></script>
+  <script src="js/cotizaciones.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
