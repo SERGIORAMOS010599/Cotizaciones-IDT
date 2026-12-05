@@ -1,17 +1,26 @@
 :root {
-  --bg-main: #0b0d10;
-  --bg-surface: #13171d;
-  --bg-elevated: #1a2028;
-  --border-subtle: rgba(212, 175, 55, 0.16);
-  --border-strong: rgba(212, 175, 55, 0.38);
+  --bg-main: #0c0e11;
+  --bg-surface: #15181e;
+  --bg-elevated: #1e232b;
+  --border-subtle: rgba(196, 206, 218, 0.14);
+  --border-strong: rgba(196, 206, 218, 0.34);
 
-  --gold: #d4af37;
-  --gold-light: #e8cc75;
-  --gold-dark: #a68523;
+  /* Paleta Schnauzer (Plata / Acero / Sal y Pimienta) */
+  --silver: #c4ceda;
+  --silver-light: #e6ecf2;
+  --silver-dark: #7d8a99;
 
-  --text-primary: #f4f1ea;
-  --text-secondary: #9ba3b0;
-  --text-muted: #6c7480;
+  /* Alias para mantener compatibilidad automática con cotizador.css */
+  --gold: var(--silver);
+  --gold-light: var(--silver-light);
+  --gold-dark: var(--silver-dark);
+
+  --text-primary: #f2f5f8;
+  --text-secondary: #98a3b3;
+  --text-muted: #687382;
+
+  --up: #34d399;
+  --down: #f87171;
 
   --radius-md: 12px;
   --radius-sm: 8px;
@@ -40,7 +49,7 @@ body {
 
 /* Sidebar */
 .sidebar {
-  background: linear-gradient(180deg, #101419 0%, #0b0d10 100%);
+  background: linear-gradient(180deg, #12151b 0%, #0c0e11 100%);
   border-right: 1px solid var(--border-subtle);
   padding: 28px 20px;
   display: flex;
@@ -62,18 +71,19 @@ body {
   height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
+  border: 2px solid var(--silver);
+  box-shadow: 0 0 18px rgba(196, 206, 218, 0.22);
 }
 
 .logo-fallback {
   align-items: center;
   justify-content: center;
-  background: var(--bg-elevated);
-  color: var(--gold);
+  background: linear-gradient(135deg, #272d37 0%, #14181e 100%);
+  color: var(--silver-light);
   font-family: 'Cinzel', serif;
-  font-size: 1.4rem;
+  font-size: 1.15rem;
   font-weight: 700;
+  letter-spacing: 1px;
 }
 
 .brand-text {
@@ -83,16 +93,18 @@ body {
 
 .brand-title {
   font-family: 'Cinzel', serif;
-  font-size: 1.25rem;
-  letter-spacing: 2px;
-  color: var(--gold-light);
+  font-size: 1.05rem;
+  letter-spacing: 1.6px;
+  color: var(--silver-light);
+  line-height: 1.2;
 }
 
 .brand-subtitle {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 1.4px;
   color: var(--text-secondary);
+  margin-top: 2px;
 }
 
 .nav-menu {
@@ -120,13 +132,13 @@ body {
 
 .nav-item:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .nav-item.active {
-  background: rgba(212, 175, 55, 0.1);
+  background: rgba(196, 206, 218, 0.11);
   border-color: var(--border-strong);
-  color: var(--gold-light);
+  color: var(--silver-light);
 }
 
 .nav-dot {
@@ -134,7 +146,7 @@ body {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .sidebar-footer {
@@ -206,9 +218,9 @@ body {
 }
 
 .card-header h2 {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 600;
-  color: var(--gold-light);
+  color: var(--silver-light);
   letter-spacing: 0.4px;
 }
 
@@ -230,23 +242,23 @@ body {
 }
 
 .btn-gold {
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
-  color: #0b0d10;
+  background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%);
+  color: #0c0e11;
 }
 
 .btn-gold:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
 .btn-outline {
   background: transparent;
   border-color: var(--border-strong);
-  color: var(--gold-light);
+  color: var(--silver-light);
 }
 
 .btn-outline:hover {
-  background: rgba(212, 175, 55, 0.1);
+  background: rgba(196, 206, 218, 0.1);
 }
 
 .search-input,
@@ -262,7 +274,7 @@ body {
 
 .search-input:focus,
 .form-control:focus {
-  border-color: var(--gold);
+  border-color: var(--silver);
 }
 
 @media (max-width: 860px) {
