@@ -436,10 +436,11 @@
   <div class="modal-backdrop" id="modalProducto">
     <div class="modal-panel" style="max-width: 620px;">
       <div class="modal-header">
-        <h2>Nuevo Producto</h2>
+        <h2 id="modalProductoTitle">Nuevo Producto</h2>
         <button class="btn-close" id="closeModalProducto">&times;</button>
       </div>
       <form id="formProducto" class="modal-body">
+        <input type="hidden" id="prodRowIndex" value="" />
         <div class="form-grid-2">
           <div class="form-section">
             <label class="form-label">Catálogo Destino</label>
