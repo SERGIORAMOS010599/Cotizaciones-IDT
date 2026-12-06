@@ -218,7 +218,8 @@
             </div>
             <div class="header-tools">
               <input type="text" class="search-input" id="searchProductos" placeholder="Buscar producto..." />
-              <button class="btn btn-outline" id="btnNuevoProducto">+ Nuevo Producto</button>
+              <button class="btn btn-outline" id="btnEditarProducto" type="button">Editar Producto</button>
+              <button class="btn btn-outline" id="btnNuevoProducto" type="button">+ Nuevo Producto</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -226,6 +227,7 @@
               <thead>
                 <tr>
                   <th>Artículo</th>
+                  <th>Subcategoría</th>
                   <th>Descripción</th>
                   <th>Tipo de Cobro</th>
                   <th>Precio sin IVA</th>
@@ -233,7 +235,7 @@
                 </tr>
               </thead>
               <tbody id="tbodyProductos">
-                <tr><td colspan="5" class="empty-state">Cargando productos...</td></tr>
+                <tr><td colspan="6" class="empty-state">Cargando productos...</td></tr>
               </tbody>
             </table>
           </div>
