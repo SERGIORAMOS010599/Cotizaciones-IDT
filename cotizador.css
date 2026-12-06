@@ -246,3 +246,16 @@
     grid-template-columns: 1fr;
   }
 }
+#tbodyProductos tr {
+  cursor: pointer;
+}
+
+#tbodyProductos tr.row-selected {
+  background: rgba(196, 206, 218, 0.14);
+  outline: 1px solid var(--border-strong);
+}
+
+#btnEditarProducto:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
