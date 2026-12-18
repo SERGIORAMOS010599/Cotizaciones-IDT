@@ -43,7 +43,7 @@
           <p class="view-subtitle" id="viewSubtitle">Resumen mensual de cotizaciones y tipo de cambio USD / MXN</p>
         </div>
         <div class="topbar-actions">
-         <button class="btn btn-gold" id="btnNuevaCotizacion" type="button">+ Nueva Cotización</button>
+          <button class="btn btn-gold" id="btnNuevaCotizacion" type="button">+ Nueva Cotización</button>
         </div>
       </header>
 
@@ -186,7 +186,7 @@
             <h2>Directorio de Clientes y Rentas</h2>
             <div class="header-tools">
               <input type="text" class="search-input" id="searchClientes" placeholder="Buscar cliente o plataforma..." />
-              <button class="btn btn-outline" id="btnNuevoCliente">+ Nuevo Cliente</button>
+              <button class="btn btn-outline" id="btnNuevoCliente" type="button">+ Nuevo Cliente</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -246,69 +246,139 @@
 
   <!-- Modal: Nueva Cotización -->
   <div class="modal-backdrop" id="modalCotizacion">
-    <div class="modal-panel" style="max-width: 880px;">
+    <div class="modal-panel modal-panel-lg">
       <div class="modal-header">
         <div>
           <h2>Nueva Cotización</h2>
-          <p class="modal-subtitle">1. Asigna cliente y condiciones &nbsp;·&nbsp; 2. Agrega productos</p>
+          <p class="modal-subtitle">Formato oficial IDT Tecnologías · Listo para PDF y Sheets</p>
         </div>
-        <button class="btn-close" id="closeModalCotizacion">&times;</button>
+        <button class="btn-close" id="closeModalCotizacion" type="button">&times;</button>
       </div>
 
       <form id="formCotizacion" class="modal-body">
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <div class="form-section">
-            <label class="form-label" for="selectClienteCot">Cliente (Razón Social)</label>
-            <select id="selectClienteCot" class="form-control" required></select>
+            <label class="form-label">N.° de Cotización (Folio)</label>
+            <input type="text" id="inputFolioCot" class="form-control" placeholder="Ej. 181226-PRGO001" />
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputNomClienteCot">Nombre de Contacto</label>
-            <input type="text" id="inputNomClienteCot" class="form-control" placeholder="Ej. Ing. Juan Pérez" />
+            <label class="form-label">Fecha</label>
+            <input type="date" id="inputFechaCot" class="form-control" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Vigencia</label>
+            <input type="date" id="inputVigenciaCot" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-section" style="grid-column: span 2;">
+            <label class="form-label">Cliente Registrado (opcional)</label>
+            <select id="selectClienteCot" class="form-control">
+              <option value="">Escribir cliente nuevo / prospecto...</option>
+            </select>
+          </div>
+          <div class="form-section">
+            <label class="form-label">ID del Cliente</label>
+            <input type="text" id="inputIdClienteCot" class="form-control" placeholder="Ej. PRGO" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Razón Social / Cliente *</label>
+            <input type="text" id="inputClienteManualCot" class="form-control" placeholder="Nombre de la empresa o cliente" required />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Atención a / Contacto</label>
+            <input type="text" id="inputNomClienteCot" class="form-control" placeholder="Nombre de contacto o razón social" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Domicilio</label>
+            <input type="text" id="inputDomicilioCot" class="form-control" placeholder="Calle, número, colonia" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Ciudad y Estado</label>
+            <input type="text" id="inputCiudadCot" class="form-control" placeholder="Ej. HERMOSILLO, SONORA." />
           </div>
         </div>
 
         <div class="form-grid-3">
           <div class="form-section">
-            <label class="form-label" for="selectTipoCot">Tipo de Cotización</label>
+            <label class="form-label">Tipo de Cotización</label>
             <select id="selectTipoCot" class="form-control">
               <option value="CONTADO">CONTADO</option>
               <option value="ARRENDADO">ARRENDADO</option>
             </select>
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputModalidadCot">Modalidad</label>
-            <input type="text" id="inputModalidadCot" class="form-control" placeholder="Se llena con el cliente" />
-          </div>
-          <div class="form-section">
-            <label class="form-label" for="selectMonedaCot">Moneda</label>
+            <label class="form-label">Moneda</label>
             <select id="selectMonedaCot" class="form-control">
               <option value="MXN">MXN</option>
               <option value="USD">USD</option>
             </select>
           </div>
+          <div class="form-section">
+            <label class="form-label">ID Proyecto</label>
+            <input type="text" id="inputIdProyectoCot" class="form-control" placeholder="Ej. SMART FUEL" />
+          </div>
         </div>
 
         <div class="form-grid-3">
           <div class="form-section">
-            <label class="form-label" for="inputDomicilioCot">Domicilio</label>
-            <input type="text" id="inputDomicilioCot" class="form-control" />
+            <label class="form-label">Garantía</label>
+            <input type="text" id="inputGarantiaCot" class="form-control" value="1 AÑO" />
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputCiudadCot">Ciudad y Estado</label>
-            <input type="text" id="inputCiudadCot" class="form-control" />
+            <label class="form-label">Tiempo de Entrega</label>
+            <input type="text" id="inputEntregaCot" class="form-control" value="POR DEFINIR" />
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputIdProyectoCot">ID Proyecto</label>
-            <input type="text" id="inputIdProyectoCot" class="form-control" />
+            <label class="form-label">Punto de Entrega</label>
+            <input type="text" id="inputPuntoEntregaCot" class="form-control" value="POR DEFINIR" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-section">
+            <label class="form-label">Condiciones de Pago</label>
+            <input type="text" id="inputPagoCot" class="form-control" value="CONTADO" />
+          </div>
+          <div class="form-section">
+            <label class="form-label">Modalidad</label>
+            <input type="text" id="inputModalidadCot" class="form-control" placeholder="Ej. VENTA / ARRENDAMIENTO" />
           </div>
         </div>
 
         <div class="form-section">
-          <label class="form-label">Agregar Producto o Servicio</label>
+          <label class="form-label">Comentarios o Instrucciones Especiales</label>
+          <textarea id="inputComentariosCot" class="form-control" rows="2">EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE.</textarea>
+        </div>
+
+        <div class="form-section">
+          <label class="form-label">Agregar Producto del Catálogo</label>
           <div class="add-item-grid">
-            <select id="selectProductoCot" class="form-control"></select>
+            <select id="selectProductoCot" class="form-control">
+              <option value="">Selecciona un producto...</option>
+            </select>
             <input type="number" id="inputCantidadCot" class="form-control" min="1" value="1" />
-            <button class="btn btn-gold" id="btnAgregarItem" type="button">Agregar</button>
+            <button type="button" class="btn btn-outline" id="btnAgregarItem">+ Agregar</button>
+          </div>
+        </div>
+
+        <div class="form-section manual-item-box">
+          <label class="form-label">O agregar Concepto Personalizado (viáticos, traslados, equipos especiales)</label>
+          <div class="form-grid-3">
+            <input type="text" id="inputManualNombre" class="form-control" placeholder="Título del concepto" style="grid-column: span 2;" />
+            <input type="number" id="inputManualPrecio" class="form-control" step="0.01" placeholder="Precio unitario sin IVA" />
+          </div>
+          <div class="add-item-grid" style="margin-top: 8px;">
+            <input type="text" id="inputManualDesc" class="form-control" placeholder="Descripción detallada para el PDF (opcional)" />
+            <input type="number" id="inputManualCant" class="form-control" min="1" value="1" />
+            <button type="button" class="btn btn-outline" id="btnAgregarManual">+ Manual</button>
           </div>
         </div>
 
@@ -316,65 +386,36 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Producto / Descripción</th>
-                <th>Cant.</th>
-                <th>P. Unitario</th>
-                <th>Importe</th>
-                <th></th>
+                <th>Concepto</th>
+                <th style="width:85px;">Cant.</th>
+                <th style="width:130px;">P. Unitario</th>
+                <th style="width:120px;">Importe</th>
+                <th style="width:40px;"></th>
               </tr>
             </thead>
-            <tbody id="tbodyItemsCotizacion"></tbody>
+            <tbody id="tbodyItemsCotizacion">
+              <tr><td colspan="5" class="empty-state">Aún no has agregado partidas.</td></tr>
+            </tbody>
           </table>
         </div>
 
-        <div class="form-grid-3">
+        <div class="form-grid-4">
           <div class="form-section">
-            <label class="form-label" for="inputNumRentas">Núm. de Rentas</label>
+            <label class="form-label">Núm. Rentas</label>
             <input type="number" id="inputNumRentas" class="form-control" min="0" value="0" />
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputRentaCot">Renta Mensual</label>
+            <label class="form-label">Renta Mensual ($)</label>
             <input type="number" id="inputRentaCot" class="form-control" step="0.01" value="0" />
           </div>
           <div class="form-section">
-            <label class="form-label" for="inputDepositoCot">Depósito</label>
+            <label class="form-label">Depósito ($)</label>
             <input type="number" id="inputDepositoCot" class="form-control" step="0.01" value="0" />
           </div>
-        </div>
-
-        <div class="form-grid-3">
           <div class="form-section">
-            <label class="form-label" for="inputDescuentoCot">Descuento</label>
+            <label class="form-label">Descuento ($)</label>
             <input type="number" id="inputDescuentoCot" class="form-control" step="0.01" value="0" />
           </div>
-          <div class="form-section">
-            <label class="form-label" for="inputVigenciaCot">Vigencia</label>
-            <input type="text" id="inputVigenciaCot" class="form-control" value="15 días" />
-          </div>
-          <div class="form-section">
-            <label class="form-label" for="inputPagoCot">Condiciones de Pago</label>
-            <input type="text" id="inputPagoCot" class="form-control" placeholder="Ej. 50% anticipo, 50% entrega" />
-          </div>
-        </div>
-
-        <div class="form-grid-3">
-          <div class="form-section">
-            <label class="form-label" for="inputGarantiaCot">Garantía</label>
-            <input type="text" id="inputGarantiaCot" class="form-control" placeholder="Ej. 1 año contra defectos" />
-          </div>
-          <div class="form-section">
-            <label class="form-label" for="inputEntregaCot">Tiempo de Entrega</label>
-            <input type="text" id="inputEntregaCot" class="form-control" placeholder="Ej. 3 a 5 días hábiles" />
-          </div>
-          <div class="form-section">
-            <label class="form-label" for="inputPuntoEntregaCot">Punto de Entrega</label>
-            <input type="text" id="inputPuntoEntregaCot" class="form-control" />
-          </div>
-        </div>
-
-        <div class="form-section">
-          <label class="form-label" for="inputComentariosCot">Comentarios o Instrucciones Especiales</label>
-          <textarea id="inputComentariosCot" class="form-control" rows="2"></textarea>
         </div>
       </form>
 
@@ -382,11 +423,12 @@
         <div class="totals-breakdown">
           <span>Subtotal: <strong id="cotizacionSubtotal">$0.00</strong></span>
           <span>IVA (16%): <strong id="cotizacionIva">$0.00</strong></span>
-          <span>Total: <strong class="grand-total" id="cotizacionTotal">$0.00</strong></span>
+          <span>Total: <strong id="cotizacionTotal" class="grand-total">$0.00</strong></span>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-outline" id="btnCancelarCotizacion" type="button">Cancelar</button>
-          <button class="btn btn-gold" id="btnGuardarCotizacion" type="button">Guardar Cotización</button>
+          <button type="button" class="btn btn-outline" id="btnCancelarCotizacion">Cancelar</button>
+          <button type="button" class="btn btn-outline" id="btnVistaPreviaPdf">Vista Previa PDF</button>
+          <button type="button" class="btn btn-gold" id="btnGuardarCotizacion">Guardar Cotización</button>
         </div>
       </div>
     </div>
@@ -397,7 +439,7 @@
     <div class="modal-panel" style="max-width: 560px;">
       <div class="modal-header">
         <h2>Nuevo Cliente</h2>
-        <button class="btn-close" id="closeModalCliente">&times;</button>
+        <button class="btn-close" id="closeModalCliente" type="button">&times;</button>
       </div>
       <form id="formCliente" class="modal-body">
         <div class="form-section">
@@ -437,7 +479,7 @@
     <div class="modal-panel" style="max-width: 620px;">
       <div class="modal-header">
         <h2 id="modalProductoTitle">Nuevo Producto</h2>
-        <button class="btn-close" id="closeModalProducto">&times;</button>
+        <button class="btn-close" id="closeModalProducto" type="button">&times;</button>
       </div>
       <form id="formProducto" class="modal-body">
         <input type="hidden" id="prodRowIndex" value="" />
@@ -500,6 +542,7 @@
   <script src="dashboard.js"></script>
   <script src="clientes.js"></script>
   <script src="productos.js"></script>
+  <script src="pdf.js"></script>
   <script src="cotizaciones.js"></script>
   <script src="app.js"></script>
 </body>
