@@ -22,40 +22,89 @@ const CotizacionesModule = {
     return "";
   },
 
+  setVal(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  },
+
   init() {
     document.getElementById("searchCotizaciones")?.addEventListener("input", () => this.renderHistorial());
 
     const modal = document.getElementById("modalCotizacion");
-    document.getElementById("btnNuevaCotizacion")?.addEventListener("click", () => {
+
+    const abrirModal = () => {
+      if (!modal) {
+        alert("No se encontró el modal #modalCotizacion en index.html");
+        return;
+      }
+      modal.classList.add("open");
       this.prepararModal();
-      modal?.classList.add("open");
-    });
+    };
+
+    // Vincula el botón principal del encabezado y cualquier botón adicional de nueva cotización
+    document.querySelectorAll("#btnNuevaCotizacion, #btnNuevaCotizacionTabla, [data-action='nueva-cotizacion']")
+      .forEach((btn) => btn.addEventListener("click", abrirModal));
 
     const closeModal = () => modal?.classList.remove("open");
     document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
     document.getElementById("btnCancelarCotizacion")?.addEventListener("click", closeModal);
-
     modal?.addEventListener("click", (e) => {
       if (e.target === modal) closeModal();
     });
 
     document.getElementById("selectClienteCot")?.addEventListener("change", () => this.onClienteChange());
+    document.getElementById("inputClienteManualCot")?.addEventListener("input", () => this.sugerirIdYFolio());
+    document.getElementById("inputIdClienteCot")?.addEventListener("input", () => this.actualizarFolio());
+    document.getElementById("inputFechaCot")?.addEventListener("change", () => this.actualizarFolio());
+
     document.getElementById("selectTipoCot")?.addEventListener("change", () => this.poblarProductosSelect());
-    document.getElementById("btnAgregarItem")?.addEventListener("click", () => this.agregarItem());
+    document.getElementById("btnAgregarItem")?.addEventListener("click", () => this.agregarItemCatalogo());
+    document.getElementById("btnAgregarManual")?.addEventListener("click", () => this.agregarItemManual());
+    document.getElementById("btnVistaPreviaPdf")?.addEventListener("click", () => this.vistaPreviaActual());
     document.getElementById("btnGuardarCotizacion")?.addEventListener("click", () => this.guardarCotizacion());
 
     ["inputNumRentas", "inputRentaCot", "inputDepositoCot", "inputDescuentoCot", "selectMonedaCot"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("input", () => this.recalcularTotales());
+      document.getElementById(id)?.addEventListener("input", () => {
+        this.renderItems();
+        this.recalcularTotales();
+      });
     });
   },
 
   prepararModal() {
     this.itemsActuales = [];
     document.getElementById("formCotizacion")?.reset();
+
+    const hoy = new Date();
+    const vig = new Date();
+    vig.setDate(hoy.getDate() + 7);
+    const fmt = (d) => d.toISOString().slice(0, 10);
+
+    this.setVal("inputFechaCot", fmt(hoy));
+    this.setVal("inputVigenciaCot", fmt(vig));
+    this.setVal("inputGarantiaCot", "1 AÑO");
+    this.setVal("inputEntregaCot", "POR DEFINIR");
+    this.setVal("inputPuntoEntregaCot", "POR DEFINIR");
+    this.setVal("inputPagoCot", "CONTADO");
+    this.setVal(
+      "inputComentariosCot",
+      "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE."
+    );
+
     this.poblarClientesSelect();
     this.poblarProductosSelect();
+    this.actualizarFolio();
     this.renderItems();
     this.recalcularTotales();
+  },
+
+  actualizarFolio() {
+    const fecha = document.getElementById("inputFechaCot")?.value || new Date().toISOString().slice(0, 10);
+    const [y, m, d] = fecha.split("-");
+    const ddmmyy = `${d}${m}${y.slice(-2)}`;
+    const idCli = (document.getElementById("inputIdClienteCot")?.value || "CLI").trim().toUpperCase();
+    const consecutivo = String((APP_STATE.cotizaciones || []).length + 1).padStart(3, "0");
+    this.setVal("inputFolioCot", `${ddmmyy}-${idCli}${consecutivo}`);
   },
 
   poblarClientesSelect() {
