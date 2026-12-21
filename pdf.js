@@ -1,6 +1,6 @@
 const PDFModule = {
   COMPANY: {
-    logoUrl: "logo-idt.png", // Si subes tu banner de IDT/Globalstar con este nombre, aparece automático
+    logoUrl: "logo-idt.png?v=2", // Si subes tu banner de IDT/Globalstar con este nombre, aparece automático
     name: "IDT TECNOLOGIAS SA DE CV",
     rfc: "ITE151016B10",
     regimen: "Régimen Simplificado de Confianza.",
