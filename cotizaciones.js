@@ -126,10 +126,10 @@ const CotizacionesModule = {
 
     document.getElementById("inputModalidadCot")?.addEventListener("change", () => {
       const val = this.getVal("inputModalidadCot", "CONTADO");
-      this.setVal("selectTipoCot", val);
+      this.setVal("inputClienteManualCot", razon || "");
+      this.setVal("inputModalidadCot", modNormalizada);
+      this.setVal("selectTipoCot", modNormalizada);
       this.limpiarBuscadorProducto();
-      this.sincronizarDepositoSiArrendamiento();
-      this.recalcularTotales();
     });
 
     document.getElementById("inputRentaCot")?.addEventListener("input", () => {
