@@ -141,9 +141,13 @@ const PDFModule = {
       margin-bottom: 12px;
     }
     .company-col { width: 58%; }
-    .brand-logo {
-      max-height: 68px;
-      max-width: 100%;
+   .brand-logo {
+      width: 100%;
+      max-width: 390px;
+      height: auto;
+      max-height: 115px;
+      object-fit: contain;
+      object-position: left center;
       margin-bottom: 6px;
       display: block;
     }
