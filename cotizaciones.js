@@ -1,5 +1,7 @@
 const CotizacionesModule = {
   itemsActuales: [],
+  folioEditando: null,
+  estadoEditando: "Borrador",
 
   col(obj, candidates) {
     if (!obj) return "";
@@ -32,12 +34,50 @@ const CotizacionesModule = {
     return el ? el.value : fallback;
   },
 
+  formatDateInput(val) {
+    if (!val) return "";
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+      const [d, m, y] = str.split("/");
+      return `${y}-${m}-${d}`;
+    }
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+    return "";
+  },
+
   esTipoRenta(tipoCobro) {
     const txt = String(tipoCobro || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
     return txt.includes("mensual") || txt.includes("menusual");
+  },
+
+  detectarSiEsRentaPorNombre(nombre) {
+    const norm = (s) =>
+      String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    const target = norm(nombre);
+    if (!target) return false;
+
+    const todos = [
+      ...(APP_STATE.productosArrendados || []),
+      ...(APP_STATE.productosContado || [])
+    ];
+    const match = todos.find((p) => {
+      const nom = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
+      return norm(nom) === target;
+    });
+    if (match) {
+      const cobro = this.col(match, ["TIPO DE COBRO", "COBRO"]);
+      return this.esTipoRenta(cobro);
+    }
+    return target.includes("pago mensual") || target.includes("renta mensual");
   },
 
   esArrendamiento() {
@@ -58,7 +98,7 @@ const CotizacionesModule = {
 
     const modal = document.getElementById("modalCotizacion");
 
-    const abrirModal = () => {
+    const abrirModalNuevo = () => {
       if (!modal) {
         alert("No se encontró el modal #modalCotizacion en index.html");
         return;
@@ -69,7 +109,7 @@ const CotizacionesModule = {
 
     document
       .querySelectorAll("#btnNuevaCotizacion, #btnNuevaCotizacionTabla, [data-action='nueva-cotizacion']")
-      .forEach((btn) => btn.addEventListener("click", abrirModal));
+      .forEach((btn) => btn.addEventListener("click", abrirModalNuevo));
 
     const closeModal = () => {
       const tieneDatos =
@@ -77,12 +117,14 @@ const CotizacionesModule = {
         this.getVal("inputClienteManualCot").trim() !== "";
 
       if (tieneDatos) {
-        const confirmar = confirm(
-          "Tienes datos capturados en esta cotización. ¿Seguro que deseas cerrar y descartarlos?"
-        );
-        if (!confirmar) return;
+        const msg = this.folioEditando
+          ? "Tienes cambios sin guardar en esta cotización. ¿Seguro que deseas cerrar?"
+          : "Tienes datos capturados en esta cotización. ¿Seguro que deseas cerrar y descartarlos?";
+        if (!confirm(msg)) return;
       }
 
+      this.folioEditando = null;
+      this.estadoEditando = "Borrador";
       this.cerrarDropdownClientes();
       this.cerrarDropdownProductos();
       modal?.classList.remove("open");
@@ -126,10 +168,10 @@ const CotizacionesModule = {
 
     document.getElementById("inputModalidadCot")?.addEventListener("change", () => {
       const val = this.getVal("inputModalidadCot", "CONTADO");
-      this.setVal("inputClienteManualCot", razon || "");
-      this.setVal("inputModalidadCot", modNormalizada);
-      this.setVal("selectTipoCot", modNormalizada);
+      this.setVal("selectTipoCot", val);
       this.limpiarBuscadorProducto();
+      this.sincronizarDepositoSiArrendamiento();
+      this.recalcularTotales();
     });
 
     document.getElementById("inputRentaCot")?.addEventListener("input", () => {
@@ -167,9 +209,19 @@ const CotizacionesModule = {
     this.cerrarDropdownProductos();
   },
 
+  actualizarHeaderModal(titulo, textoBoton) {
+    const h2 = document.querySelector("#modalCotizacion .modal-header h2");
+    if (h2) h2.textContent = titulo;
+    const btn = document.getElementById("btnGuardarCotizacion");
+    if (btn) btn.textContent = textoBoton;
+  },
+
   prepararModal() {
+    this.folioEditando = null;
+    this.estadoEditando = "Borrador";
     this.itemsActuales = [];
     document.getElementById("formCotizacion")?.reset();
+    this.actualizarHeaderModal("Nueva Cotización", "Guardar Cotización");
 
     const hoy = new Date();
     const vig = new Date();
@@ -182,6 +234,8 @@ const CotizacionesModule = {
     this.setVal("inputEntregaCot", "POR DEFINIR");
     this.setVal("inputPuntoEntregaCot", "POR DEFINIR");
     this.setVal("inputPagoCot", "CONTADO");
+    this.setVal("selectTipoCot", "CONTADO");
+    this.setVal("inputModalidadCot", "CONTADO");
     this.setVal(
       "inputComentariosCot",
       "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE."
@@ -198,6 +252,75 @@ const CotizacionesModule = {
     if (sinCatalogo && typeof loadAllData === "function") {
       loadAllData();
     }
+  },
+
+  editarCotizacion(folio) {
+    const cot = (APP_STATE.cotizaciones || []).find(
+      (c) => String(c["Numero de Cotizacion"]) === String(folio)
+    );
+    if (!cot) {
+      alert("No se encontró la cotización seleccionada.");
+      return;
+    }
+
+    const modal = document.getElementById("modalCotizacion");
+    if (!modal) return;
+
+    document.getElementById("formCotizacion")?.reset();
+    this.folioEditando = String(cot["Numero de Cotizacion"]);
+    this.estadoEditando = this.col(cot, ["ESTADO"]) || "Borrador";
+    this.actualizarHeaderModal(`Editar Cotización · ${this.folioEditando}`, "Guardar Cambios");
+
+    const tipoRaw = String(
+      this.col(cot, ["TIPO DE COTIZACION", "MODALIDAD"]) || "CONTADO"
+    ).toUpperCase();
+    const tipoNorm = tipoRaw.includes("ARREND") ? "ARRENDADO" : "CONTADO";
+
+    this.setVal("inputFolioCot", this.folioEditando);
+    this.setVal("inputFechaCot", this.formatDateInput(this.col(cot, ["Fecha", "FECHA"])));
+    this.setVal("inputVigenciaCot", this.formatDateInput(this.col(cot, ["VIGENCIA"])));
+    this.setVal("inputClienteManualCot", this.col(cot, ["CLIENTE"]));
+    this.setVal("inputIdClienteCot", this.col(cot, ["ID DEL CLIENTE"]));
+    this.setVal("inputNomClienteCot", this.col(cot, ["NOM CLIENTE"]));
+    this.setVal("inputDomicilioCot", this.col(cot, ["DOMICILIO"]));
+    this.setVal("inputCiudadCot", this.col(cot, ["CIUDAD Y ESTADO"]));
+    this.setVal("selectTipoCot", tipoNorm);
+    this.setVal("inputModalidadCot", tipoNorm);
+    this.setVal("selectMonedaCot", this.col(cot, ["TIPO DE MONEDA"]) || "MXN");
+    this.setVal("inputIdProyectoCot", this.col(cot, ["ID PROYECTO"]));
+    this.setVal("inputGarantiaCot", this.col(cot, ["GARANTIA", "GARANTÍA"]));
+    this.setVal("inputEntregaCot", this.col(cot, ["TIEMPO DE ENTREGA"]));
+    this.setVal("inputPuntoEntregaCot", this.col(cot, ["PUNTO DE ENTREGA"]));
+    this.setVal("inputPagoCot", this.col(cot, ["CONDICIONES DE PAGO"]));
+    this.setVal("inputComentariosCot", this.col(cot, ["COMENTARIOS O INSTRUCCIONES ESPECIALES"]));
+    this.setVal("inputNumRentas", Number(this.col(cot, ["NUM DE RENTAS"])) || 0);
+    this.setVal("inputRentaCot", parseMoney(this.col(cot, ["RENTA"])));
+    this.setVal("inputDepositoCot", parseMoney(this.col(cot, ["DEPOSITO", "DEPÓSITO"])));
+    this.setVal("inputDescuentoCot", parseMoney(this.col(cot, ["DESCUENTO"])));
+
+    this.itemsActuales = (cot.items || []).map((i) => {
+      const nombre = String(i["SERVICIO/PRODUCTO"] ?? i.nombre ?? "");
+      const descripcion = String(i["DESCRIPCION"] ?? i.descripcion ?? "");
+      const cantidad = Math.max(1, Number(i["CANTIDAD"] ?? i.cantidad) || 1);
+      const precioUnitario = parseMoney(i["PRECIO UNITARIO"] ?? i.precioUnitario);
+      const importe = parseMoney(i["IMPORTE"] ?? i.importe) || cantidad * precioUnitario;
+      const esRenta = this.detectarSiEsRentaPorNombre(nombre);
+
+      return {
+        nombre,
+        descripcion,
+        tipoCobro: esRenta ? "RENTA MENSUAL" : "PAGO UNICO",
+        esRenta,
+        cantidad,
+        precioUnitario,
+        importe
+      };
+    });
+
+    this.limpiarBuscadorProducto();
+    this.renderItems();
+    this.recalcularTotales();
+    modal.classList.add("open");
   },
 
   /* ---------- Combobox Clientes ---------- */
@@ -266,6 +389,8 @@ const CotizacionesModule = {
 
     this.setVal("inputClienteManualCot", razon || "");
     this.setVal("inputModalidadCot", modNormalizada);
+    this.setVal("selectTipoCot", modNormalizada);
+    this.limpiarBuscadorProducto();
 
     const tieneRentasItems = this.itemsActuales.some((i) => i.esRenta);
     if (!tieneRentasItems) {
@@ -283,7 +408,7 @@ const CotizacionesModule = {
     const dd = document.getElementById("dropdownProductosCot");
     if (!dd) return;
 
-    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
+    const tipo = this.esArrendamiento() ? "ARRENDADO" : "CONTADO";
     const lista = this.getCatalogoActivo();
 
     if (!lista.length) {
@@ -356,6 +481,7 @@ const CotizacionesModule = {
 
   /* ---------- Folio ---------- */
   sugerirIdYFolio() {
+    if (this.folioEditando) return;
     const nombre = this.getVal("inputClienteManualCot").trim().toUpperCase();
     if (!nombre) return;
     const palabras = nombre.replace(/[^A-Z0-9\s]/g, "").split(/\s+/).filter(Boolean);
@@ -370,6 +496,7 @@ const CotizacionesModule = {
   },
 
   actualizarFolio() {
+    if (this.folioEditando) return;
     const fecha = this.getVal("inputFechaCot") || new Date().toISOString().slice(0, 10);
     const [y, m, d] = fecha.split("-");
     const ddmmyy = `${d}${m}${y.slice(-2)}`;
@@ -601,7 +728,7 @@ const CotizacionesModule = {
     return {
       numeroCotizacion: this.getVal("inputFolioCot").trim(),
       fecha: this.getVal("inputFechaCot"),
-      estado: "Borrador",
+      estado: this.folioEditando ? this.estadoEditando : "Borrador",
       idProyecto: this.getVal("inputIdProyectoCot").trim(),
       idCliente: this.getVal("inputIdClienteCot").trim() || "CLI",
       cliente: this.getVal("inputClienteManualCot").trim(),
@@ -653,14 +780,21 @@ const CotizacionesModule = {
       return;
     }
 
+    const esEdicion = Boolean(this.folioEditando);
     const btn = document.getElementById("btnGuardarCotizacion");
     btn.disabled = true;
-    btn.textContent = "Guardando...";
+    btn.textContent = esEdicion ? "Actualizando..." : "Guardando...";
 
     try {
-      const res = await API.post({ action: "saveCotizacion", data });
+      const res = esEdicion
+        ? await API.post({ action: "updateCotizacion", folioOriginal: this.folioEditando, data })
+        : await API.post({ action: "saveCotizacion", data });
+
+      this.folioEditando = null;
+      this.estadoEditando = "Borrador";
       document.getElementById("modalCotizacion").classList.remove("open");
       await loadAllData();
+
       if (
         typeof PDFModule !== "undefined" &&
         confirm(`${res.message || "Cotización guardada"}.\n\n¿Deseas abrir el PDF ahora?`)
@@ -672,7 +806,7 @@ const CotizacionesModule = {
       alert("Error al guardar cotización: " + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Guardar Cotización";
+      btn.textContent = esEdicion ? "Guardar Cambios" : "Guardar Cotización";
     }
   },
 
@@ -717,7 +851,14 @@ const CotizacionesModule = {
 
         return `
         <tr>
-          <td><strong>${folio}</strong></td>
+          <td>
+            <button
+              type="button"
+              class="folio-link"
+              onclick="CotizacionesModule.editarCotizacion('${folio}')"
+              title="Clic para editar esta cotización"
+            >${folio}</button>
+          </td>
           <td>${escapeHtml(fecha)}</td>
           <td>
             ${escapeHtml(c["CLIENTE"])}<br />
