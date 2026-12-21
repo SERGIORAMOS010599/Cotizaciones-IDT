@@ -117,12 +117,17 @@ const CotizacionesModule = {
     document.getElementById("inputFechaCot")?.addEventListener("change", () => this.actualizarFolio());
 
     document.getElementById("selectTipoCot")?.addEventListener("change", () => {
+      const val = this.getVal("selectTipoCot", "CONTADO");
+      this.setVal("inputModalidadCot", val);
       this.limpiarBuscadorProducto();
       this.sincronizarDepositoSiArrendamiento();
       this.recalcularTotales();
     });
 
     document.getElementById("inputModalidadCot")?.addEventListener("change", () => {
+      const val = this.getVal("inputModalidadCot", "CONTADO");
+      this.setVal("selectTipoCot", val);
+      this.limpiarBuscadorProducto();
       this.sincronizarDepositoSiArrendamiento();
       this.recalcularTotales();
     });
