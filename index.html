@@ -363,9 +363,17 @@
         <div class="form-section">
           <label class="form-label">Agregar Producto del Catálogo</label>
           <div class="add-item-grid">
-            <select id="selectProductoCot" class="form-control">
-              <option value="">Selecciona un producto...</option>
-            </select>
+            <div class="combobox-wrap">
+              <input
+                type="text"
+                id="inputBuscarProductoCot"
+                class="form-control"
+                placeholder="Buscar producto por nombre, categoría o descripción..."
+                autocomplete="off"
+              />
+              <input type="hidden" id="selectedProductoIdxCot" value="" />
+              <div class="combobox-list" id="dropdownProductosCot"></div>
+            </div>
             <input type="number" id="inputCantidadCot" class="form-control" min="1" value="1" />
             <button type="button" class="btn btn-outline" id="btnAgregarItem">+ Agregar</button>
           </div>
