@@ -56,7 +56,7 @@ function initNavigation() {
   });
 }
 
-async function  {
+async function loadAllData() {
   const statusEl = document.getElementById("connectionStatus");
   statusEl.textContent = "Sincronizando con Sheets...";
 
@@ -70,7 +70,6 @@ async function  {
     if (typeof DashboardModule !== "undefined") DashboardModule.render();
     if (typeof ClientesModule !== "undefined") ClientesModule.render();
     if (typeof ProductosModule !== "undefined") ProductosModule.render();
-    if (typeof CotizacionesModule !== "undefined") CotizacionesModule.renderHistorial();
     if (typeof CotizacionesModule !== "undefined") {
       CotizacionesModule.renderHistorial();
       CotizacionesModule.syncCatalogos();
