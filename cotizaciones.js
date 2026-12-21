@@ -72,13 +72,6 @@ const CotizacionesModule = {
       .forEach((btn) => btn.addEventListener("click", abrirModal));
 
     const closeModal = () => {
-      this.cerrarDropdownClientes();
-      this.cerrarDropdownProductos();
-      modal?.classList.remove("open");
-    };
-    document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
-    document.getElementById("btnCancelarCotizacion")?.addEventListener("click", closeModal);
-    const closeModal = () => {
       const tieneDatos =
         this.itemsActuales.length > 0 ||
         this.getVal("inputClienteManualCot").trim() !== "";
@@ -279,7 +272,7 @@ const CotizacionesModule = {
     this.sugerirIdYFolio();
     this.recalcularTotales();
   },
-  
+
   /* ---------- Combobox Productos ---------- */
   renderDropdownProductos(filtro = "") {
     const dd = document.getElementById("dropdownProductosCot");
@@ -491,6 +484,25 @@ const CotizacionesModule = {
     this.recalcularTotales();
   },
 
+  eliminarItem(index) {
+    const eliminado = this.itemsActuales[index];
+    this.itemsActuales.splice(index, 1);
+
+    if (eliminado && eliminado.esRenta) {
+      const quedanRentas = this.itemsActuales.some((i) => i.esRenta);
+      if (quedanRentas) {
+        this.sincronizarRentasDesdeItems();
+      } else {
+        this.setVal("inputRentaCot", "0");
+        this.setVal("inputNumRentas", 0);
+        this.sincronizarDepositoSiArrendamiento();
+      }
+    }
+
+    this.renderItems();
+    this.recalcularTotales();
+  },
+
   renderItems() {
     const tbody = document.getElementById("tbodyItemsCotizacion");
     if (!tbody) return;
@@ -553,66 +565,6 @@ const CotizacionesModule = {
       .join("");
   },
 
-  eliminarItem(index) {
-    const eliminado = this.itemsActuales[index];
-    this.itemsActuales.splice(index, 1);
-
-    if (eliminado && eliminado.esRenta) {
-      const quedanRentas = this.itemsActuales.some((i) => i.esRenta);
-      if (quedanRentas) {
-        this.sincronizarRentasDesdeItems();
-      } else {
-        this.setVal("inputRentaCot", "0");
-        this.setVal("inputNumRentas", 0);
-        this.sincronizarDepositoSiArrendamiento();
-      }
-    }
-
-    this.renderItems();
-    this.recalcularTotales();
-  },
-
-  renderItems() {
-    const tbody = document.getElementById("tbodyItemsCotizacion");
-    if (!tbody) return;
-    const moneda = this.getVal("selectMonedaCot", "MXN");
-
-    if (!this.itemsActuales.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Aún no has agregado partidas.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = this.itemsActuales
-      .map(
-        (item, idx) => `
-      <tr>
-        <td>
-          <strong>${escapeHtml(item.nombre)}</strong>
-          ${item.esRenta ? ` <span class="badge">Renta mensual</span>` : ""}
-          <br />
-          <small class="text-muted">${escapeHtml(item.descripcion)}</small>
-        </td>
-        <td>
-          <input type="number" class="form-control btn-sm" min="1" value="${item.cantidad}"
-                 onchange="CotizacionesModule.actualizarItem(${idx}, 'cantidad', this.value)" />
-        </td>
-        <td>
-          <input type="number" class="form-control btn-sm" step="0.01" value="${item.precioUnitario}"
-                 onchange="CotizacionesModule.actualizarItem(${idx}, 'precioUnitario', this.value)" />
-        </td>
-        <td>
-          <strong>${formatMoney(item.importe, moneda)}</strong>
-          ${item.esRenta ? `<br /><small class="text-muted">Sumado en renta</small>` : ""}
-        </td>
-        <td>
-          <button type="button" class="btn-icon-danger" onclick="CotizacionesModule.eliminarItem(${idx})">&times;</button>
-        </td>
-      </tr>
-    `
-      )
-      .join("");
-  },
-
   recalcularTotales() {
     const moneda = this.getVal("selectMonedaCot", "MXN");
     const numRentas = Number(this.getVal("inputNumRentas", 0)) || 0;
@@ -620,7 +572,6 @@ const CotizacionesModule = {
     const deposito = parseMoney(this.getVal("inputDepositoCot", 0));
     const descuento = parseMoney(this.getVal("inputDescuentoCot", 0));
 
-    // Excluye las partidas de renta para evitar cobrarlas 2 veces (ya se suman vía Renta Mensual)
     const sumaItemsNoRenta = this.itemsActuales
       .filter((item) => !item.esRenta)
       .reduce((acc, item) => acc + item.importe, 0);
@@ -705,7 +656,10 @@ const CotizacionesModule = {
       const res = await API.post({ action: "saveCotizacion", data });
       document.getElementById("modalCotizacion").classList.remove("open");
       await loadAllData();
-      if (typeof PDFModule !== "undefined" && confirm(`${res.message || "Cotización guardada"}.\n\n¿Deseas abrir el PDF ahora?`)) {
+      if (
+        typeof PDFModule !== "undefined" &&
+        confirm(`${res.message || "Cotización guardada"}.\n\n¿Deseas abrir el PDF ahora?`)
+      ) {
         data.numeroCotizacion = res.folio || data.numeroCotizacion;
         PDFModule.abrirPDF(data);
       }
