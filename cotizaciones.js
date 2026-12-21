@@ -78,9 +78,25 @@ const CotizacionesModule = {
     };
     document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
     document.getElementById("btnCancelarCotizacion")?.addEventListener("click", closeModal);
-    modal?.addEventListener("click", (e) => {
-      if (e.target === modal) closeModal();
-    });
+    const closeModal = () => {
+      const tieneDatos =
+        this.itemsActuales.length > 0 ||
+        this.getVal("inputClienteManualCot").trim() !== "";
+
+      if (tieneDatos) {
+        const confirmar = confirm(
+          "Tienes datos capturados en esta cotización. ¿Seguro que deseas cerrar y descartarlos?"
+        );
+        if (!confirmar) return;
+      }
+
+      this.cerrarDropdownClientes();
+      this.cerrarDropdownProductos();
+      modal?.classList.remove("open");
+    };
+
+    document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
+    document.getElementById("btnCancelarCotizacion")?.addEventListener("click", closeModal);
 
     // Combobox de Clientes
     const inputCli = document.getElementById("inputClienteManualCot");
