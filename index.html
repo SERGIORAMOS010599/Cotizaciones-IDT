@@ -278,21 +278,30 @@
               <option value="">Escribir cliente nuevo / prospecto...</option>
             </select>
           </div>
+          <div class="form-grid-3">
+          <div class="form-section" style="grid-column: span 2;">
+            <label class="form-label">Razón Social / Cliente *</label>
+            <div class="combobox-wrap">
+              <input
+                type="text"
+                id="inputClienteManualCot"
+                class="form-control"
+                placeholder="Buscar cliente de Rentas o escribir uno nuevo..."
+                autocomplete="off"
+                required
+              />
+              <div class="combobox-list" id="dropdownClientesCot"></div>
+            </div>
+          </div>
           <div class="form-section">
             <label class="form-label">ID del Cliente</label>
             <input type="text" id="inputIdClienteCot" class="form-control" placeholder="Ej. PRGO" />
           </div>
         </div>
 
-        <div class="form-grid-2">
-          <div class="form-section">
-            <label class="form-label">Razón Social / Cliente *</label>
-            <input type="text" id="inputClienteManualCot" class="form-control" placeholder="Nombre de la empresa o cliente" required />
-          </div>
-          <div class="form-section">
-            <label class="form-label">Atención a / Contacto</label>
-            <input type="text" id="inputNomClienteCot" class="form-control" placeholder="Nombre de contacto o razón social" />
-          </div>
+        <div class="form-section">
+          <label class="form-label">Atención a / Contacto</label>
+          <input type="text" id="inputNomClienteCot" class="form-control" placeholder="Nombre de contacto o razón social" />
         </div>
 
         <div class="form-grid-2">
