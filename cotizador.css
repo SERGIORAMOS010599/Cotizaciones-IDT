@@ -379,3 +379,20 @@ select.form-control option {
   resize: vertical;
   color: var(--text-secondary);
 }
+/* Ventana amplia para Nueva Cotización */
+.modal-backdrop {
+  padding: 12px;
+}
+
+.modal-panel-lg {
+  width: 95vw;
+  max-width: 1320px;
+  height: 94vh;
+  max-height: 94vh;
+}
+
+.modal-panel-lg .modal-body {
+  overflow-x: hidden;
+  padding: 20px 24px;
+  gap: 16px;
+}
