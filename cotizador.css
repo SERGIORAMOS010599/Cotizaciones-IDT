@@ -281,3 +281,68 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* Fix de opciones nativas en modo oscuro */
+select.form-control option {
+  background-color: #14181f;
+  color: #f3f4f6;
+}
+
+/* Combobox de clientes */
+.combobox-wrap {
+  position: relative;
+}
+
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: #14181f;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 1200;
+  display: none;
+}
+
+.combobox-list.open {
+  display: block;
+}
+
+.combobox-item {
+  padding: 9px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.combobox-item:last-child {
+  border-bottom: none;
+}
+
+.combobox-item:hover {
+  background: rgba(196, 206, 218, 0.14);
+}
+
+.combobox-item-main {
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.combobox-item-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.combobox-empty {
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
