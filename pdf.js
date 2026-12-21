@@ -63,7 +63,7 @@ const PDFModule = {
   abrirPDF(rawCotizacion) {
     const c = this.normalizarCotizacion(rawCotizacion);
     const moneda = c.tipoMoneda || "MXN";
-    const rentaTotal = c.numRentas > 0 ? c.numRentas * c.renta : c.renta;
+    const rentaTotal = c.numRentas * c.renta;
 
     const filasItems = c.items
       .map((item) => {
