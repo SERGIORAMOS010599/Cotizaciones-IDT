@@ -50,15 +50,27 @@ const CotizacionesModule = {
       .querySelectorAll("#btnNuevaCotizacion, #btnNuevaCotizacionTabla, [data-action='nueva-cotizacion']")
       .forEach((btn) => btn.addEventListener("click", abrirModal));
 
-    const closeModal = () => modal?.classList.remove("open");
+    const closeModal = () => {
+      this.cerrarDropdownClientes();
+      modal?.classList.remove("open");
+    };
     document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
     document.getElementById("btnCancelarCotizacion")?.addEventListener("click", closeModal);
     modal?.addEventListener("click", (e) => {
       if (e.target === modal) closeModal();
     });
 
-    document.getElementById("selectClienteCot")?.addEventListener("change", () => this.onClienteChange());
-    document.getElementById("inputClienteManualCot")?.addEventListener("input", () => this.sugerirIdYFolio());
+    // Combobox de Clientes (sincronizado con RENTAS CLIENTES ACTUALES)
+    const inputCli = document.getElementById("inputClienteManualCot");
+    inputCli?.addEventListener("focus", () => this.renderDropdownClientes(inputCli.value));
+    inputCli?.addEventListener("input", () => {
+      this.renderDropdownClientes(inputCli.value);
+      this.sugerirIdYFolio();
+    });
+    inputCli?.addEventListener("blur", () => {
+      setTimeout(() => this.cerrarDropdownClientes(), 160);
+    });
+
     document.getElementById("inputIdClienteCot")?.addEventListener("input", () => this.actualizarFolio());
     document.getElementById("inputFechaCot")?.addEventListener("change", () => this.actualizarFolio());
 
@@ -74,6 +86,14 @@ const CotizacionesModule = {
         this.recalcularTotales();
       });
     });
+  },
+
+  syncCatalogos() {
+    this.poblarProductosSelect();
+    const dd = document.getElementById("dropdownClientesCot");
+    if (dd?.classList.contains("open")) {
+      this.renderDropdownClientes(this.getVal("inputClienteManualCot"));
+    }
   },
 
   prepararModal() {
@@ -96,10 +116,87 @@ const CotizacionesModule = {
       "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE."
     );
 
-    this.poblarClientesSelect();
     this.poblarProductosSelect();
     this.actualizarFolio();
     this.renderItems();
+    this.recalcularTotales();
+
+    // Si el modal se abrió antes de que terminara de sincronizar Sheets, dispara carga
+    const sinCatalogo =
+      (!APP_STATE.productosContado || APP_STATE.productosContado.length === 0) &&
+      (!APP_STATE.clientes || APP_STATE.clientes.length === 0);
+    if (sinCatalogo && typeof loadAllData === "function") {
+      loadAllData();
+    }
+  },
+
+  renderDropdownClientes(filtro = "") {
+    const dd = document.getElementById("dropdownClientesCot");
+    if (!dd) return;
+
+    const q = String(filtro || "").trim().toLowerCase();
+    const lista = APP_STATE.clientes || [];
+
+    if (!lista.length) {
+      dd.innerHTML = `<div class="combobox-empty">Cargando clientes desde Sheets...</div>`;
+      dd.classList.add("open");
+      return;
+    }
+
+    const coincidencias = lista
+      .map((c, idx) => ({
+        idx,
+        razon: String(this.col(c, ["Razón Social", "Razon Social", "Cliente"]) || ""),
+        mod: String(this.col(c, ["MODALIDAD", "Modalidad"]) || ""),
+        serv: String(this.col(c, ["SERVICIO", "Servicio", "PLATAFORMA", "Plataforma"]) || ""),
+        renta: parseMoney(this.col(c, ["Costo Renta (Mes)", "Costo Renta", "Renta"]))
+      }))
+      .filter((item) => {
+        if (!q) return true;
+        return `${item.razon} ${item.mod} ${item.serv}`.toLowerCase().includes(q);
+      })
+      .slice(0, 50);
+
+    if (!coincidencias.length) {
+      dd.innerHTML = `<div class="combobox-empty">Sin coincidencias — se usará como cliente nuevo.</div>`;
+      dd.classList.add("open");
+      return;
+    }
+
+    dd.innerHTML = coincidencias
+      .map(
+        (item) => `
+        <div class="combobox-item" onmousedown="CotizacionesModule.seleccionarCliente(${item.idx})">
+          <div>
+            <div class="combobox-item-main">${escapeHtml(item.razon || "Sin nombre")}</div>
+            <div class="combobox-item-sub">${escapeHtml(item.mod || "Sin modalidad")}${item.serv ? " · " + escapeHtml(item.serv) : ""}</div>
+          </div>
+          <div class="combobox-item-sub"><strong>${formatMoney(item.renta)}/mes</strong></div>
+        </div>
+      `
+      )
+      .join("");
+
+    dd.classList.add("open");
+  },
+
+  cerrarDropdownClientes() {
+    document.getElementById("dropdownClientesCot")?.classList.remove("open");
+  },
+
+  seleccionarCliente(idx) {
+    const c = (APP_STATE.clientes || [])[Number(idx)];
+    if (!c) return;
+
+    const razon = this.col(c, ["Razón Social", "Razon Social", "Cliente"]);
+    const mod = this.col(c, ["MODALIDAD", "Modalidad"]);
+    const renta = parseMoney(this.col(c, ["Costo Renta (Mes)", "Costo Renta", "Renta"]));
+
+    this.setVal("inputClienteManualCot", razon || "");
+    this.setVal("inputModalidadCot", mod || "");
+    this.setVal("inputRentaCot", renta);
+    this.cerrarDropdownClientes();
+    this.sugerirIdYFolio();
     this.recalcularTotales();
   },
 
@@ -126,40 +223,8 @@ const CotizacionesModule = {
     this.setVal("inputFolioCot", `${ddmmyy}-${idCli}${consecutivo}`);
   },
 
-  poblarClientesSelect() {
-    const sel = document.getElementById("selectClienteCot");
-    if (!sel) return;
-
-    sel.innerHTML = `<option value="">Escribir cliente nuevo / prospecto...</option>`;
-    (APP_STATE.clientes || []).forEach((c, idx) => {
-      const razon = this.col(c, ["Razón Social", "Razon Social", "Cliente"]);
-      const mod = this.col(c, ["MODALIDAD", "Modalidad"]);
-      const opt = document.createElement("option");
-      opt.value = idx;
-      opt.textContent = `${razon || "Sin nombre"} (${mod || "Sin modalidad"})`;
-      sel.appendChild(opt);
-    });
-  },
-
-  onClienteChange() {
-    const idx = this.getVal("selectClienteCot");
-    if (idx === "") return;
-    const c = APP_STATE.clientes[Number(idx)];
-    if (!c) return;
-
-    const razon = this.col(c, ["Razón Social", "Razon Social", "Cliente"]);
-    const mod = this.col(c, ["MODALIDAD", "Modalidad"]);
-    const renta = parseMoney(this.col(c, ["Costo Renta (Mes)", "Costo Renta", "Renta"]));
-
-    this.setVal("inputClienteManualCot", razon || "");
-    this.setVal("inputModalidadCot", mod || "");
-    this.setVal("inputRentaCot", renta);
-    this.sugerirIdYFolio();
-    this.recalcularTotales();
-  },
-
   poblarProductosSelect() {
-    const tipo = this.getVal("selectTipoCot", "CONTADO");
+    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
     const lista =
       tipo === "ARRENDADO"
         ? APP_STATE.productosArrendados || []
@@ -167,19 +232,25 @@ const CotizacionesModule = {
     const sel = document.getElementById("selectProductoCot");
     if (!sel) return;
 
-    sel.innerHTML = `<option value="">Selecciona un producto (${tipo})...</option>`;
+    if (!lista.length) {
+      sel.innerHTML = `<option value="">Cargando productos (${tipo})...</option>`;
+      return;
+    }
+
+    sel.innerHTML = `<option value="">Selecciona un producto (${tipo} · ${lista.length} disponibles)...</option>`;
     lista.forEach((p, idx) => {
+      const cat = this.col(p, ["CATEGORIA", "CATEGORÍA"]);
       const nom = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
       const precio = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
       const opt = document.createElement("option");
       opt.value = idx;
-      opt.textContent = `${nom || "Sin nombre"} — ${formatMoney(precio)}`;
+      opt.textContent = `${cat ? "[" + cat + "] " : ""}${nom || "Sin nombre"} — ${formatMoney(precio)}`;
       sel.appendChild(opt);
     });
   },
 
   agregarItemCatalogo() {
-    const tipo = this.getVal("selectTipoCot", "CONTADO");
+    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
     const lista =
       tipo === "ARRENDADO"
         ? APP_STATE.productosArrendados || []
@@ -193,6 +264,8 @@ const CotizacionesModule = {
     }
 
     const p = lista[Number(idx)];
+    if (!p) return;
+
     const nombre = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
     const descripcion = this.col(p, ["DESCRIPCION", "DESCRIPCIÓN"]);
     const precioUnitario = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
