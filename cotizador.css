@@ -346,3 +346,36 @@ select.form-control option {
   color: var(--text-muted);
   font-style: italic;
 }
+/* Evitar que la tabla de partidas se colapse dentro del modal */
+.modal-body > * {
+  flex-shrink: 0;
+}
+
+.combobox-wrap {
+  width: 100%;
+}
+
+.combobox-wrap .form-control {
+  width: 100%;
+}
+
+/* Campos editables en la tabla de partidas */
+.item-edit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-edit-name {
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding: 6px 8px;
+}
+
+.item-edit-desc {
+  font-size: 0.78rem;
+  padding: 6px 8px;
+  min-height: 46px;
+  resize: vertical;
+  color: var(--text-secondary);
+}
