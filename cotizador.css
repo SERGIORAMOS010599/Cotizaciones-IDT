@@ -396,3 +396,20 @@ select.form-control option {
   padding: 20px 24px;
   gap: 16px;
 }
+/* Hipervínculo en el folio para editar cotización */
+.folio-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.folio-link:hover {
+  opacity: 0.78;
+}
