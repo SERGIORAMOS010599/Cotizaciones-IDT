@@ -47,8 +47,8 @@ const CotizacionesModule = {
   },
 
   getCatalogoActivo() {
-    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
-    return tipo === "ARRENDADO"
+    const mod = String(this.getVal("inputModalidadCot", "") || this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
+    return mod.includes("ARREND")
       ? APP_STATE.productosArrendados || []
       : APP_STATE.productosContado || [];
   },
