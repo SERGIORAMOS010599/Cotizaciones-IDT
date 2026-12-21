@@ -32,6 +32,27 @@ const CotizacionesModule = {
     return el ? el.value : fallback;
   },
 
+  esTipoRenta(tipoCobro) {
+    const txt = String(tipoCobro || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    return txt.includes("mensual") || txt.includes("menusual");
+  },
+
+  esArrendamiento() {
+    const tipo = String(this.getVal("selectTipoCot", "")).toUpperCase();
+    const mod = String(this.getVal("inputModalidadCot", "")).toUpperCase();
+    return tipo === "ARRENDADO" || mod.includes("ARREND");
+  },
+
+  getCatalogoActivo() {
+    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
+    return tipo === "ARRENDADO"
+      ? APP_STATE.productosArrendados || []
+      : APP_STATE.productosContado || [];
+  },
+
   init() {
     document.getElementById("searchCotizaciones")?.addEventListener("input", () => this.renderHistorial());
 
@@ -52,6 +73,7 @@ const CotizacionesModule = {
 
     const closeModal = () => {
       this.cerrarDropdownClientes();
+      this.cerrarDropdownProductos();
       modal?.classList.remove("open");
     };
     document.getElementById("closeModalCotizacion")?.addEventListener("click", closeModal);
@@ -60,7 +82,7 @@ const CotizacionesModule = {
       if (e.target === modal) closeModal();
     });
 
-    // Combobox de Clientes (sincronizado con RENTAS CLIENTES ACTUALES)
+    // Combobox de Clientes
     const inputCli = document.getElementById("inputClienteManualCot");
     inputCli?.addEventListener("focus", () => this.renderDropdownClientes(inputCli.value));
     inputCli?.addEventListener("input", () => {
@@ -71,16 +93,42 @@ const CotizacionesModule = {
       setTimeout(() => this.cerrarDropdownClientes(), 160);
     });
 
+    // Combobox de Productos
+    const inputProd = document.getElementById("inputBuscarProductoCot");
+    inputProd?.addEventListener("focus", () => this.renderDropdownProductos(inputProd.value));
+    inputProd?.addEventListener("input", () => {
+      this.setVal("selectedProductoIdxCot", "");
+      this.renderDropdownProductos(inputProd.value);
+    });
+    inputProd?.addEventListener("blur", () => {
+      setTimeout(() => this.cerrarDropdownProductos(), 160);
+    });
+
     document.getElementById("inputIdClienteCot")?.addEventListener("input", () => this.actualizarFolio());
     document.getElementById("inputFechaCot")?.addEventListener("change", () => this.actualizarFolio());
 
-    document.getElementById("selectTipoCot")?.addEventListener("change", () => this.poblarProductosSelect());
+    document.getElementById("selectTipoCot")?.addEventListener("change", () => {
+      this.limpiarBuscadorProducto();
+      this.sincronizarDepositoSiArrendamiento();
+      this.recalcularTotales();
+    });
+
+    document.getElementById("inputModalidadCot")?.addEventListener("input", () => {
+      this.sincronizarDepositoSiArrendamiento();
+      this.recalcularTotales();
+    });
+
+    document.getElementById("inputRentaCot")?.addEventListener("input", () => {
+      this.sincronizarDepositoSiArrendamiento();
+      this.recalcularTotales();
+    });
+
     document.getElementById("btnAgregarItem")?.addEventListener("click", () => this.agregarItemCatalogo());
     document.getElementById("btnAgregarManual")?.addEventListener("click", () => this.agregarItemManual());
     document.getElementById("btnVistaPreviaPdf")?.addEventListener("click", () => this.vistaPreviaActual());
     document.getElementById("btnGuardarCotizacion")?.addEventListener("click", () => this.guardarCotizacion());
 
-    ["inputNumRentas", "inputRentaCot", "inputDepositoCot", "inputDescuentoCot", "selectMonedaCot"].forEach((id) => {
+    ["inputNumRentas", "inputDepositoCot", "inputDescuentoCot", "selectMonedaCot"].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", () => {
         this.renderItems();
         this.recalcularTotales();
@@ -89,11 +137,20 @@ const CotizacionesModule = {
   },
 
   syncCatalogos() {
-    this.poblarProductosSelect();
-    const dd = document.getElementById("dropdownClientesCot");
-    if (dd?.classList.contains("open")) {
+    const ddCli = document.getElementById("dropdownClientesCot");
+    if (ddCli?.classList.contains("open")) {
       this.renderDropdownClientes(this.getVal("inputClienteManualCot"));
     }
+    const ddProd = document.getElementById("dropdownProductosCot");
+    if (ddProd?.classList.contains("open")) {
+      this.renderDropdownProductos(this.getVal("inputBuscarProductoCot"));
+    }
+  },
+
+  limpiarBuscadorProducto() {
+    this.setVal("inputBuscarProductoCot", "");
+    this.setVal("selectedProductoIdxCot", "");
+    this.cerrarDropdownProductos();
   },
 
   prepararModal() {
@@ -116,12 +173,11 @@ const CotizacionesModule = {
       "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE."
     );
 
-    this.poblarProductosSelect();
+    this.limpiarBuscadorProducto();
     this.actualizarFolio();
     this.renderItems();
     this.recalcularTotales();
 
-    // Si el modal se abrió antes de que terminara de sincronizar Sheets, dispara carga
     const sinCatalogo =
       (!APP_STATE.productosContado || APP_STATE.productosContado.length === 0) &&
       (!APP_STATE.clientes || APP_STATE.clientes.length === 0);
@@ -130,6 +186,7 @@ const CotizacionesModule = {
     }
   },
 
+  /* ---------- Combobox Clientes ---------- */
   renderDropdownClientes(filtro = "") {
     const dd = document.getElementById("dropdownClientesCot");
     if (!dd) return;
@@ -194,12 +251,96 @@ const CotizacionesModule = {
 
     this.setVal("inputClienteManualCot", razon || "");
     this.setVal("inputModalidadCot", mod || "");
-    this.setVal("inputRentaCot", renta);
+
+    // Solo asigna la renta del cliente si aún no hay partidas de renta agregadas
+    const tieneRentasItems = this.itemsActuales.some((i) => i.esRenta);
+    if (!tieneRentasItems) {
+      this.setVal("inputRentaCot", renta);
+    }
+
+    this.sincronizarDepositoSiArrendamiento();
     this.cerrarDropdownClientes();
     this.sugerirIdYFolio();
     this.recalcularTotales();
   },
 
+  /* ---------- Combobox Productos ---------- */
+  renderDropdownProductos(filtro = "") {
+    const dd = document.getElementById("dropdownProductosCot");
+    if (!dd) return;
+
+    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
+    const lista = this.getCatalogoActivo();
+
+    if (!lista.length) {
+      dd.innerHTML = `<div class="combobox-empty">Cargando productos (${tipo})...</div>`;
+      dd.classList.add("open");
+      return;
+    }
+
+    const norm = (s) =>
+      String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+    const palabras = norm(filtro).trim().split(/\s+/).filter(Boolean);
+
+    const coincidencias = lista
+      .map((p, idx) => {
+        const cat = String(this.col(p, ["CATEGORIA", "CATEGORÍA"]) || "");
+        const sub = String(this.col(p, ["SUBCATEGORIA", "SUBCATEGORÍA"]) || "");
+        const nom = String(this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]) || "");
+        const desc = String(this.col(p, ["DESCRIPCION", "DESCRIPCIÓN"]) || "");
+        const cobro = String(this.col(p, ["TIPO DE COBRO", "COBRO"]) || "");
+        const precio = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
+        const searchable = norm(`${cat} ${sub} ${nom} ${desc} ${cobro}`);
+        return { idx, cat, sub, nom, desc, cobro, precio, searchable };
+      })
+      .filter((item) => palabras.every((w) => item.searchable.includes(w)))
+      .slice(0, 60);
+
+    if (!coincidencias.length) {
+      dd.innerHTML = `<div class="combobox-empty">No se encontraron productos en ${tipo}.</div>`;
+      dd.classList.add("open");
+      return;
+    }
+
+    dd.innerHTML = coincidencias
+      .map(
+        (item) => `
+        <div class="combobox-item" onmousedown="CotizacionesModule.seleccionarProducto(${item.idx})">
+          <div>
+            <div class="combobox-item-main">${escapeHtml(item.nom || "Sin nombre")}</div>
+            <div class="combobox-item-sub">${escapeHtml(item.cat)}${item.sub ? " · " + escapeHtml(item.sub) : ""} · ${escapeHtml(item.cobro || "-")}</div>
+          </div>
+          <div class="combobox-item-sub"><strong>${formatMoney(item.precio)}</strong></div>
+        </div>
+      `
+      )
+      .join("");
+
+    dd.classList.add("open");
+  },
+
+  cerrarDropdownProductos() {
+    document.getElementById("dropdownProductosCot")?.classList.remove("open");
+  },
+
+  seleccionarProducto(idx) {
+    const lista = this.getCatalogoActivo();
+    const p = lista[Number(idx)];
+    if (!p) return;
+
+    const nom = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
+    const precio = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
+
+    this.setVal("selectedProductoIdxCot", idx);
+    this.setVal("inputBuscarProductoCot", `${nom || "Sin nombre"} — ${formatMoney(precio)}`);
+    this.cerrarDropdownProductos();
+  },
+
+  /* ---------- Folio ---------- */
   sugerirIdYFolio() {
     const nombre = this.getVal("inputClienteManualCot").trim().toUpperCase();
     if (!nombre) return;
@@ -223,43 +364,34 @@ const CotizacionesModule = {
     this.setVal("inputFolioCot", `${ddmmyy}-${idCli}${consecutivo}`);
   },
 
-  poblarProductosSelect() {
-    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
-    const lista =
-      tipo === "ARRENDADO"
-        ? APP_STATE.productosArrendados || []
-        : APP_STATE.productosContado || [];
-    const sel = document.getElementById("selectProductoCot");
-    if (!sel) return;
-
-    if (!lista.length) {
-      sel.innerHTML = `<option value="">Cargando productos (${tipo})...</option>`;
-      return;
+  /* ---------- Partidas, Rentas y Depósito ---------- */
+  sincronizarDepositoSiArrendamiento() {
+    if (this.esArrendamiento()) {
+      const rentaActual = parseMoney(this.getVal("inputRentaCot", 0));
+      this.setVal("inputDepositoCot", rentaActual.toFixed(2));
     }
+  },
 
-    sel.innerHTML = `<option value="">Selecciona un producto (${tipo} · ${lista.length} disponibles)...</option>`;
-    lista.forEach((p, idx) => {
-      const cat = this.col(p, ["CATEGORIA", "CATEGORÍA"]);
-      const nom = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
-      const precio = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
-      const opt = document.createElement("option");
-      opt.value = idx;
-      opt.textContent = `${cat ? "[" + cat + "] " : ""}${nom || "Sin nombre"} — ${formatMoney(precio)}`;
-      sel.appendChild(opt);
-    });
+  sincronizarRentasDesdeItems() {
+    const itemsRenta = this.itemsActuales.filter((i) => i.esRenta);
+    if (itemsRenta.length > 0) {
+      const sumaRentas = itemsRenta.reduce((acc, i) => acc + i.importe, 0);
+      this.setVal("inputRentaCot", sumaRentas.toFixed(2));
+      const numActual = Number(this.getVal("inputNumRentas", 0)) || 0;
+      if (numActual === 0) {
+        this.setVal("inputNumRentas", 1);
+      }
+    }
+    this.sincronizarDepositoSiArrendamiento();
   },
 
   agregarItemCatalogo() {
-    const tipo = String(this.getVal("selectTipoCot", "CONTADO")).toUpperCase();
-    const lista =
-      tipo === "ARRENDADO"
-        ? APP_STATE.productosArrendados || []
-        : APP_STATE.productosContado || [];
-    const idx = this.getVal("selectProductoCot");
+    const lista = this.getCatalogoActivo();
+    const idx = this.getVal("selectedProductoIdxCot");
     const cantidad = Math.max(1, Number(this.getVal("inputCantidadCot", 1)) || 1);
 
     if (idx === "") {
-      alert("Selecciona primero un producto del catálogo.");
+      alert("Escribe para buscar y selecciona un producto de la lista.");
       return;
     }
 
@@ -268,29 +400,23 @@ const CotizacionesModule = {
 
     const nombre = this.col(p, ["NOMBRE DEL ARTICULO", "NOMBRE DEL ARTÍCULO", "ARTICULO", "PRODUCTO", "NOMBRE"]);
     const descripcion = this.col(p, ["DESCRIPCION", "DESCRIPCIÓN"]);
+    const tipoCobro = this.col(p, ["TIPO DE COBRO", "COBRO"]);
     const precioUnitario = parseMoney(this.col(p, ["PRECIO SIN IVA", "PRECIO"]));
-    const depositoUnit =
-      tipo === "ARRENDADO"
-        ? parseMoney(this.col(p, ["DEPOSITO UNICO SIN IVA", "DEPÓSITO ÚNICO SIN IVA", "DEPOSITO"]))
-        : 0;
-
-    const depositoItem = cantidad * depositoUnit;
+    const esRenta = this.esTipoRenta(tipoCobro);
 
     this.itemsActuales.push({
       nombre,
       descripcion,
+      tipoCobro,
+      esRenta,
       cantidad,
       precioUnitario,
-      importe: cantidad * precioUnitario,
-      deposito: depositoItem
+      importe: cantidad * precioUnitario
     });
 
-    if (tipo === "ARRENDADO" && depositoItem > 0) {
-      const depActual = parseMoney(this.getVal("inputDepositoCot", 0));
-      this.setVal("inputDepositoCot", (depActual + depositoItem).toFixed(2));
-    }
-
+    this.limpiarBuscadorProducto();
     this.setVal("inputCantidadCot", 1);
+    this.sincronizarRentasDesdeItems();
     this.renderItems();
     this.recalcularTotales();
   },
@@ -309,10 +435,11 @@ const CotizacionesModule = {
     this.itemsActuales.push({
       nombre,
       descripcion,
+      tipoCobro: "PAGO UNICO",
+      esRenta: false,
       cantidad,
       precioUnitario,
-      importe: cantidad * precioUnitario,
-      deposito: 0
+      importe: cantidad * precioUnitario
     });
 
     this.setVal("inputManualNombre", "");
@@ -330,17 +457,29 @@ const CotizacionesModule = {
     if (campo === "cantidad") item.cantidad = Math.max(1, Number(valor) || 1);
     if (campo === "precioUnitario") item.precioUnitario = Math.max(0, parseMoney(valor));
     item.importe = item.cantidad * item.precioUnitario;
+
+    if (item.esRenta) {
+      this.sincronizarRentasDesdeItems();
+    }
     this.renderItems();
     this.recalcularTotales();
   },
 
   eliminarItem(index) {
     const eliminado = this.itemsActuales[index];
-    if (eliminado && eliminado.deposito > 0) {
-      const depActual = parseMoney(this.getVal("inputDepositoCot", 0));
-      this.setVal("inputDepositoCot", Math.max(0, depActual - eliminado.deposito).toFixed(2));
-    }
     this.itemsActuales.splice(index, 1);
+
+    if (eliminado && eliminado.esRenta) {
+      const quedanRentas = this.itemsActuales.some((i) => i.esRenta);
+      if (quedanRentas) {
+        this.sincronizarRentasDesdeItems();
+      } else {
+        this.setVal("inputRentaCot", "0");
+        this.setVal("inputNumRentas", 0);
+        this.sincronizarDepositoSiArrendamiento();
+      }
+    }
+
     this.renderItems();
     this.recalcularTotales();
   },
@@ -360,7 +499,9 @@ const CotizacionesModule = {
         (item, idx) => `
       <tr>
         <td>
-          <strong>${escapeHtml(item.nombre)}</strong><br />
+          <strong>${escapeHtml(item.nombre)}</strong>
+          ${item.esRenta ? ` <span class="badge">Renta mensual</span>` : ""}
+          <br />
           <small class="text-muted">${escapeHtml(item.descripcion)}</small>
         </td>
         <td>
@@ -371,7 +512,10 @@ const CotizacionesModule = {
           <input type="number" class="form-control btn-sm" step="0.01" value="${item.precioUnitario}"
                  onchange="CotizacionesModule.actualizarItem(${idx}, 'precioUnitario', this.value)" />
         </td>
-        <td><strong>${formatMoney(item.importe, moneda)}</strong></td>
+        <td>
+          <strong>${formatMoney(item.importe, moneda)}</strong>
+          ${item.esRenta ? `<br /><small class="text-muted">Sumado en renta</small>` : ""}
+        </td>
         <td>
           <button type="button" class="btn-icon-danger" onclick="CotizacionesModule.eliminarItem(${idx})">&times;</button>
         </td>
@@ -388,9 +532,13 @@ const CotizacionesModule = {
     const deposito = parseMoney(this.getVal("inputDepositoCot", 0));
     const descuento = parseMoney(this.getVal("inputDescuentoCot", 0));
 
-    const sumaItems = this.itemsActuales.reduce((acc, item) => acc + item.importe, 0);
+    // Excluye las partidas de renta para evitar cobrarlas 2 veces (ya se suman vía Renta Mensual)
+    const sumaItemsNoRenta = this.itemsActuales
+      .filter((item) => !item.esRenta)
+      .reduce((acc, item) => acc + item.importe, 0);
+
     const totalRentas = numRentas * rentaMes;
-    const subtotal = Math.max(0, sumaItems + totalRentas + deposito - descuento);
+    const subtotal = Math.max(0, sumaItemsNoRenta + totalRentas + deposito - descuento);
     const iva = subtotal * APP_CONFIG.IVA_RATE;
     const total = subtotal + iva;
 
