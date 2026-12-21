@@ -113,7 +113,7 @@ const CotizacionesModule = {
       this.recalcularTotales();
     });
 
-    document.getElementById("inputModalidadCot")?.addEventListener("input", () => {
+    document.getElementById("inputModalidadCot")?.addEventListener("change", () => {
       this.sincronizarDepositoSiArrendamiento();
       this.recalcularTotales();
     });
@@ -246,13 +246,13 @@ const CotizacionesModule = {
     if (!c) return;
 
     const razon = this.col(c, ["Razón Social", "Razon Social", "Cliente"]);
-    const mod = this.col(c, ["MODALIDAD", "Modalidad"]);
+    const modRaw = String(this.col(c, ["MODALIDAD", "Modalidad"]) || "").toUpperCase();
+    const modNormalizada = modRaw.includes("ARREND") ? "ARRENDADO" : "CONTADO";
     const renta = parseMoney(this.col(c, ["Costo Renta (Mes)", "Costo Renta", "Renta"]));
 
     this.setVal("inputClienteManualCot", razon || "");
-    this.setVal("inputModalidadCot", mod || "");
+    this.setVal("inputModalidadCot", modNormalizada);
 
-    // Solo asigna la renta del cliente si aún no hay partidas de renta agregadas
     const tieneRentasItems = this.itemsActuales.some((i) => i.esRenta);
     if (!tieneRentasItems) {
       this.setVal("inputRentaCot", renta);
@@ -263,7 +263,7 @@ const CotizacionesModule = {
     this.sugerirIdYFolio();
     this.recalcularTotales();
   },
-
+  
   /* ---------- Combobox Productos ---------- */
   renderDropdownProductos(filtro = "") {
     const dd = document.getElementById("dropdownProductosCot");
@@ -454,8 +454,18 @@ const CotizacionesModule = {
   actualizarItem(index, campo, valor) {
     const item = this.itemsActuales[index];
     if (!item) return;
+
+    if (campo === "nombre") {
+      item.nombre = String(valor || "");
+      return;
+    }
+    if (campo === "descripcion") {
+      item.descripcion = String(valor || "");
+      return;
+    }
     if (campo === "cantidad") item.cantidad = Math.max(1, Number(valor) || 1);
     if (campo === "precioUnitario") item.precioUnitario = Math.max(0, parseMoney(valor));
+
     item.importe = item.cantidad * item.precioUnitario;
 
     if (item.esRenta) {
@@ -463,6 +473,68 @@ const CotizacionesModule = {
     }
     this.renderItems();
     this.recalcularTotales();
+  },
+
+  renderItems() {
+    const tbody = document.getElementById("tbodyItemsCotizacion");
+    if (!tbody) return;
+    const moneda = this.getVal("selectMonedaCot", "MXN");
+
+    if (!this.itemsActuales.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Aún no has agregado partidas.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = this.itemsActuales
+      .map(
+        (item, idx) => `
+      <tr>
+        <td>
+          <div class="item-edit-stack">
+            <input
+              type="text"
+              class="form-control item-edit-name"
+              value="${escapeHtml(item.nombre)}"
+              placeholder="Nombre del producto o concepto"
+              oninput="CotizacionesModule.actualizarItem(${idx}, 'nombre', this.value)"
+            />
+            <textarea
+              class="form-control item-edit-desc"
+              rows="2"
+              placeholder="Descripción para el PDF"
+              oninput="CotizacionesModule.actualizarItem(${idx}, 'descripcion', this.value)"
+            >${escapeHtml(item.descripcion)}</textarea>
+            ${item.esRenta ? `<div><span class="badge">Renta mensual (sumada en renta)</span></div>` : ""}
+          </div>
+        </td>
+        <td>
+          <input
+            type="number"
+            class="form-control btn-sm"
+            min="1"
+            value="${item.cantidad}"
+            onchange="CotizacionesModule.actualizarItem(${idx}, 'cantidad', this.value)"
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            class="form-control btn-sm"
+            step="0.01"
+            value="${item.precioUnitario}"
+            onchange="CotizacionesModule.actualizarItem(${idx}, 'precioUnitario', this.value)"
+          />
+        </td>
+        <td>
+          <strong>${formatMoney(item.importe, moneda)}</strong>
+        </td>
+        <td>
+          <button type="button" class="btn-icon-danger" onclick="CotizacionesModule.eliminarItem(${idx})">&times;</button>
+        </td>
+      </tr>
+    `
+      )
+      .join("");
   },
 
   eliminarItem(index) {
