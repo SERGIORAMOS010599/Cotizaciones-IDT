@@ -1,6 +1,6 @@
 const PDFModule = {
   COMPANY: {
-    logoUrl: "logo-idt.png?v=2", // Si subes tu banner de IDT/Globalstar con este nombre, aparece automático
+    logoUrl: "logo-idt.png?v=2",
     name: "IDT TECNOLOGIAS SA DE CV",
     rfc: "ITE151016B10",
     regimen: "Régimen Simplificado de Confianza.",
@@ -64,6 +64,10 @@ const PDFModule = {
     const c = this.normalizarCotizacion(rawCotizacion);
     const moneda = c.tipoMoneda || "MXN";
     const rentaTotal = c.numRentas * c.renta;
+    const labelRenta =
+      c.numRentas > 1
+        ? `RENTA MENSUAL (${c.numRentas} MESES)`
+        : "RENTA MENSUAL";
 
     const filasItems = c.items
       .map((item) => {
@@ -141,7 +145,7 @@ const PDFModule = {
       margin-bottom: 12px;
     }
     .company-col { width: 58%; }
-   .brand-logo {
+    .brand-logo {
       width: 100%;
       max-width: 390px;
       height: auto;
@@ -388,7 +392,7 @@ const PDFModule = {
 
       <table class="totals-table">
         <tr>
-          <td class="tot-label">RENTA MENSUAL ${c.numRentas > 0 ? `(${c.numRentas}x)` : ""}</td>
+          <td class="tot-label">${labelRenta}</td>
           <td class="tot-val">${formatMoney(rentaTotal, moneda)}</td>
         </tr>
         <tr>
