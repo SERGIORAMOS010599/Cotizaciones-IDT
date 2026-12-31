@@ -238,7 +238,7 @@ const CotizacionesModule = {
     this.setVal("inputModalidadCot", "CONTADO");
     this.setVal(
       "inputComentariosCot",
-      "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE."
+      "SE REQUIERE UN ANTICIPO DEL 50% PARA INICIAR EL PROCESO DE ENVÍO O PROGRAMACIÓN DE INSTALACIÓN. EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA UBICACIÓN O CIUDAD DONDE SE REALICE."
     );
 
     this.limpiarBuscadorProducto();
