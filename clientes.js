@@ -90,7 +90,7 @@ const ClientesModule = {
         razonSocial: document.getElementById("cliRazonSocial").value.trim(),
         plataforma: document.getElementById("cliPlataforma").value.trim(),
         modalidad: document.getElementById("cliModalidad").value.trim(),
-        plataforma2: document.getElementById("cliPlataforma2").value.trim(),
+        plataforma2: document.getElementById("cliServicio").value.trim(),
         costoRenta: Number(document.getElementById("cliCostoRenta").value) || 0
       };
 
