@@ -1,3 +1,27 @@
+const COMENTARIOS_DEFAULT = {
+  CONTADO:
+    "SE REQUIERE UN ANTICIPO DEL 50% PARA INICIAR EL PROCESO DE ENVÍO O PROGRAMACIÓN DE INSTALACIÓN. EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA UBICACIÓN O CIUDAD DONDE SE REALICE.",
+  ARRENDADO:
+    "SE REQUIERE UN ANTICIPO DEL 50% PARA INICIAR EL PROCESO DE ENVÍO O PROGRAMACIÓN DE INSTALACIÓN. EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA UBICACIÓN O CIUDAD DONDE SE REALICE. LA MODALIDAD DE ARRENDAMIENTO ESTÁ SUJETA A UN CONTRATO CON PLAZO FORZOSO MÍNIMO DE 12 MESES."
+};
+
+function actualizarComentariosPorTipo(tipo, forzar = false) {
+  const textarea = document.getElementById("inputComentariosCot");
+  if (!textarea) return;
+
+  const actual = textarea.value.trim();
+  const esTextoDefault =
+    actual === "" ||
+    actual === COMENTARIOS_DEFAULT.CONTADO ||
+    actual === COMENTARIOS_DEFAULT.ARRENDADO ||
+    actual === "EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA CIUDAD DONDE SE REALICE.";
+
+  if (forzar || esTextoDefault) {
+    const clave = String(tipo || "CONTADO").toUpperCase().includes("ARREND") ? "ARRENDADO" : "CONTADO";
+    textarea.value = COMENTARIOS_DEFAULT[clave];
+  }
+}
+
 const CotizacionesModule = {
   itemsActuales: [],
   folioEditando: null,
@@ -95,7 +119,6 @@ const CotizacionesModule = {
 
   init() {
     document.getElementById("searchCotizaciones")?.addEventListener("input", () => this.renderHistorial());
-
     const modal = document.getElementById("modalCotizacion");
 
     const abrirModalNuevo = () => {
@@ -163,6 +186,7 @@ const CotizacionesModule = {
       this.setVal("inputModalidadCot", val);
       this.limpiarBuscadorProducto();
       this.sincronizarDepositoSiArrendamiento();
+      actualizarComentariosPorTipo(val);
       this.recalcularTotales();
     });
 
@@ -171,6 +195,7 @@ const CotizacionesModule = {
       this.setVal("selectTipoCot", val);
       this.limpiarBuscadorProducto();
       this.sincronizarDepositoSiArrendamiento();
+      actualizarComentariosPorTipo(val);
       this.recalcularTotales();
     });
 
@@ -236,10 +261,7 @@ const CotizacionesModule = {
     this.setVal("inputPagoCot", "CONTADO");
     this.setVal("selectTipoCot", "CONTADO");
     this.setVal("inputModalidadCot", "CONTADO");
-    this.setVal(
-      "inputComentariosCot",
-      "SE REQUIERE UN ANTICIPO DEL 50% PARA INICIAR EL PROCESO DE ENVÍO O PROGRAMACIÓN DE INSTALACIÓN. EL COSTO DEL SERVICIO TÉCNICO PUEDE VARIAR SEGÚN LA UBICACIÓN O CIUDAD DONDE SE REALICE."
-    );
+    actualizarComentariosPorTipo("CONTADO", true);
 
     this.limpiarBuscadorProducto();
     this.actualizarFolio();
@@ -390,6 +412,7 @@ const CotizacionesModule = {
     this.setVal("inputClienteManualCot", razon || "");
     this.setVal("inputModalidadCot", modNormalizada);
     this.setVal("selectTipoCot", modNormalizada);
+    actualizarComentariosPorTipo(modNormalizada);
     this.limpiarBuscadorProducto();
 
     const tieneRentasItems = this.itemsActuales.some((i) => i.esRenta);
