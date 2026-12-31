@@ -49,7 +49,7 @@ const ClientesModule = {
       const razon = this.col(c, ["Razón Social", "Razon Social", "Cliente"]);
       const plat1 = this.col(c, ["PLATAFORMA", "Plataforma"]);
       const mod = this.col(c, ["MODALIDAD", "Modalidad"]);
-      const plat2 = this.col(c, ["Plataforma_2", "PLATAFORMA_2"]);
+      const plat2 = this.col(c, ["SERVICIO", "Servicio", "Plataforma_2", "PLATAFORMA_2"]);
       const texto = `${razon} ${plat1} ${mod} ${plat2}`.toLowerCase();
       return texto.includes(query);
     });
@@ -90,6 +90,7 @@ const ClientesModule = {
         razonSocial: document.getElementById("cliRazonSocial").value.trim(),
         plataforma: document.getElementById("cliPlataforma").value.trim(),
         modalidad: document.getElementById("cliModalidad").value.trim(),
+        servicio: document.getElementById("cliServicio").value.trim(),
         plataforma2: document.getElementById("cliServicio").value.trim(),
         costoRenta: Number(document.getElementById("cliCostoRenta").value) || 0
       };
