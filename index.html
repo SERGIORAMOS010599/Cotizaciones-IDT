@@ -449,14 +449,15 @@
     </div>
   </div>
 
-  <!-- Modal: Nuevo Cliente -->
+  <!-- Modal: Nuevo / Editar Cliente -->
   <div class="modal-backdrop" id="modalCliente">
     <div class="modal-panel" style="max-width: 560px;">
       <div class="modal-header">
-        <h2>Nuevo Cliente</h2>
+        <h2 id="modalClienteTitle">Nuevo Cliente</h2>
         <button class="btn-close" id="closeModalCliente" type="button">&times;</button>
       </div>
       <form id="formCliente" class="modal-body">
+        <input type="hidden" id="cliRowIndex" value="" />
         <div class="form-section">
           <label class="form-label">Razón Social</label>
           <input type="text" id="cliRazonSocial" class="form-control" required />
